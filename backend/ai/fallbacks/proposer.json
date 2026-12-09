@@ -1,0 +1,65 @@
+{
+  "reasoning": "Sandbox telemetry shows ch_07 (svc_switch -> svc_partner) failed under hybrid_only because svc_partner is legacy_only and only offers X25519. All nine hybrid_capable channels should adopt hybrid_preferred (X25519MLKEM768:X25519) starting with high-Mosca-risk core links (ch_08, ch_04, ch_03), while ch_07 receives a documented exception with compensating controls.",
+  "policies": [
+    {
+      "channel_id": "ch_01",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Portal to gateway is hybrid_capable; enables ML-KEM hybrid key exchange with classical fallback."
+    },
+    {
+      "channel_id": "ch_02",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Mobile backend to gateway is hybrid_capable; supports phased rollout."
+    },
+    {
+      "channel_id": "ch_03",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "High-blast-radius gateway-to-switch channel; migrate after ch_04."
+    },
+    {
+      "channel_id": "ch_04",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Red-band switch-to-core channel (15y shelf life); migrate after ch_08."
+    },
+    {
+      "channel_id": "ch_05",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Switch to card processor supports hybrid TLS 1.3 groups."
+    },
+    {
+      "channel_id": "ch_06",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Switch to fraud engine supports hybrid TLS 1.3 groups."
+    },
+    {
+      "channel_id": "ch_07",
+      "mode": "exception",
+      "groups": "X25519",
+      "rationale": "Compatibility blocker: svc_partner is legacy_only and failed under hybrid_only. Keep X25519 under accepted risk with IPsec IKEv2 tunnel and 24-hour ephemeral key rotation."
+    },
+    {
+      "channel_id": "ch_08",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Highest Mosca risk (20y shelf life) core-to-HSM channel; migrate first as prerequisite for ch_04."
+    },
+    {
+      "channel_id": "ch_09",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Low-risk fraud-to-notify link; safe to upgrade to hybrid_preferred."
+    },
+    {
+      "channel_id": "ch_10",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Mobile-to-switch channel; migrate after ch_03."
+    }
+  ]
+}

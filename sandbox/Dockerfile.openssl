@@ -1,0 +1,46 @@
+# Q-MIGRATE OpenSSL 3.5+ Post-Quantum TLS Sandbox Image
+FROM debian:bookworm-slim AS builder
+
+ARG OPENSSL_VERSION=3.5.4
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    ca-certificates \
+    curl \
+    perl \
+    zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /tmp/build
+RUN curl -fsSL "https://github.com/openssl/openssl/releases/download/openssl-${OPENSSL_VERSION}/openssl-${OPENSSL_VERSION}.tar.gz" -o openssl.tar.gz \
+    && tar -xzf openssl.tar.gz \
+    && cd "openssl-${OPENSSL_VERSION}" \
+    && ./Configure --prefix=/opt/openssl --openssldir=/opt/openssl/ssl shared zlib \
+    && make -j"$(nproc)" \
+    && make install_sw
+
+FROM debian:bookworm-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    zlib1g \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /opt/openssl /opt/openssl
+RUN echo "/opt/openssl/lib64" > /etc/ld.so.conf.d/openssl35.conf \
+    && echo "/opt/openssl/lib" >> /etc/ld.so.conf.d/openssl35.conf \
+    && ldconfig
+
+ENV PATH="/opt/openssl/bin:${PATH}"
+ENV LD_LIBRARY_PATH="/opt/openssl/lib64:/opt/openssl/lib"
+
+# Gate verification during image build: OpenSSL 3.5+, ML-KEM, ML-DSA
+RUN openssl version \
+    && openssl list -kem-algorithms | grep -qi "mlkem" \
+    && openssl list -signature-algorithms | grep -qi "mldsa"
+
+COPY sandbox/start_server.sh /usr/local/bin/start_server.sh
+RUN chmod +x /usr/local/bin/start_server.sh
+
+WORKDIR /certs
+EXPOSE 8443

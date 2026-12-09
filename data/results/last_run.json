@@ -1,0 +1,1362 @@
+{
+  "executed_at_utc": "2026-12-09T07:26:41.832803+00:00",
+  "z_years": 10.0,
+  "budget_per_phase": 6,
+  "phases": 4,
+  "scenarios": [
+    {
+      "name": "classical",
+      "handshake_success_rate": 1.0,
+      "quantum_safe_fraction": 0.0,
+      "residual_risk": 322.87,
+      "downtime_events": 0,
+      "tx": {
+        "total": 20,
+        "committed": 19,
+        "rejected_bad_signature": 1,
+        "failed_connection": 0,
+        "ledger_balanced": true,
+        "avg_latency_ms": 63.644
+      }
+    },
+    {
+      "name": "naive_hybrid",
+      "handshake_success_rate": 0.9,
+      "quantum_safe_fraction": 0.8663,
+      "residual_risk": 43.16,
+      "downtime_events": 1,
+      "tx": {
+        "total": 20,
+        "committed": 16,
+        "rejected_bad_signature": 1,
+        "failed_connection": 3,
+        "ledger_balanced": true,
+        "avg_latency_ms": 55.013
+      }
+    },
+    {
+      "name": "optimized",
+      "handshake_success_rate": 1.0,
+      "quantum_safe_fraction": 0.8663,
+      "residual_risk": 43.16,
+      "downtime_events": 0,
+      "tx": {
+        "total": 20,
+        "committed": 19,
+        "rejected_bad_signature": 1,
+        "failed_connection": 0,
+        "ledger_balanced": true,
+        "avg_latency_ms": 58.786
+      }
+    }
+  ],
+  "risks": [
+    {
+      "channel_id": "ch_08",
+      "mosca_gap": 14.0,
+      "urgency": 0.95,
+      "blast_radius": 0.6753,
+      "risk_score": 79.81,
+      "band": "red"
+    },
+    {
+      "channel_id": "ch_04",
+      "mosca_gap": 9.0,
+      "urgency": 0.7,
+      "blast_radius": 0.5584,
+      "risk_score": 64.34,
+      "band": "red"
+    },
+    {
+      "channel_id": "ch_07",
+      "mosca_gap": 5.0,
+      "urgency": 0.5,
+      "blast_radius": 0.5195,
+      "risk_score": 43.16,
+      "band": "amber"
+    },
+    {
+      "channel_id": "ch_03",
+      "mosca_gap": 3.0,
+      "urgency": 0.4,
+      "blast_radius": 0.4286,
+      "risk_score": 39.09,
+      "band": "amber"
+    },
+    {
+      "channel_id": "ch_05",
+      "mosca_gap": 0.0,
+      "urgency": 0.25,
+      "blast_radius": 0.5325,
+      "risk_score": 32.67,
+      "band": "amber"
+    },
+    {
+      "channel_id": "ch_06",
+      "mosca_gap": -3.0,
+      "urgency": 0.1,
+      "blast_radius": 0.5195,
+      "risk_score": 22.76,
+      "band": "green"
+    },
+    {
+      "channel_id": "ch_10",
+      "mosca_gap": -2.0,
+      "urgency": 0.15,
+      "blast_radius": 0.2338,
+      "risk_score": 16.52,
+      "band": "green"
+    },
+    {
+      "channel_id": "ch_09",
+      "mosca_gap": -8.0,
+      "urgency": 0.0,
+      "blast_radius": 0.5584,
+      "risk_score": 11.17,
+      "band": "green"
+    },
+    {
+      "channel_id": "ch_02",
+      "mosca_gap": -5.0,
+      "urgency": 0.0,
+      "blast_radius": 0.2208,
+      "risk_score": 7.51,
+      "band": "green"
+    },
+    {
+      "channel_id": "ch_01",
+      "mosca_gap": -6.0,
+      "urgency": 0.0,
+      "blast_radius": 0.1948,
+      "risk_score": 5.84,
+      "band": "green"
+    }
+  ],
+  "naive_plan": {
+    "steps": [
+      {
+        "phase": 1,
+        "channel_ids": [
+          "ch_01",
+          "ch_02",
+          "ch_03",
+          "ch_04",
+          "ch_05",
+          "ch_06",
+          "ch_07",
+          "ch_08",
+          "ch_09",
+          "ch_10"
+        ],
+        "effort": 29
+      }
+    ],
+    "unmigrated": [],
+    "objective_value": 0.0,
+    "solver_status": "NAIVE_UNCONSTRAINED"
+  },
+  "plan": {
+    "steps": [
+      {
+        "phase": 1,
+        "channel_ids": [
+          "ch_06",
+          "ch_08"
+        ],
+        "effort": 6
+      },
+      {
+        "phase": 2,
+        "channel_ids": [
+          "ch_04",
+          "ch_09"
+        ],
+        "effort": 5
+      },
+      {
+        "phase": 3,
+        "channel_ids": [
+          "ch_03",
+          "ch_05"
+        ],
+        "effort": 6
+      },
+      {
+        "phase": 4,
+        "channel_ids": [
+          "ch_02",
+          "ch_10"
+        ],
+        "effort": 5
+      }
+    ],
+    "unmigrated": [
+      "ch_01",
+      "ch_07"
+    ],
+    "objective_value": 810.0,
+    "solver_status": "OPTIMAL"
+  },
+  "policies": [
+    {
+      "channel_id": "ch_01",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Hybrid PQC enabled with X25519 fallback for portal to gateway."
+    },
+    {
+      "channel_id": "ch_02",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Hybrid PQC enabled with X25519 fallback for mobile to gateway."
+    },
+    {
+      "channel_id": "ch_03",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Hybrid PQC enabled after downstream ch_04 migration."
+    },
+    {
+      "channel_id": "ch_04",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Red-band switch-to-core channel protected with hybrid ML-KEM after ch_08."
+    },
+    {
+      "channel_id": "ch_05",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Hybrid PQC enabled for switch to card processor."
+    },
+    {
+      "channel_id": "ch_06",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Hybrid PQC enabled for switch to fraud engine."
+    },
+    {
+      "channel_id": "ch_07",
+      "mode": "exception",
+      "groups": "X25519",
+      "rationale": "Accepted risk for legacy_only partner link (ch_07); compensating controls: dedicated IPsec tunnel, 24h ephemeral key rotation, and tracked partner upgrade SLA."
+    },
+    {
+      "channel_id": "ch_08",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Phase 1 priority for highest-risk core-to-HSM channel."
+    },
+    {
+      "channel_id": "ch_09",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Hybrid PQC enabled for fraud to notification service."
+    },
+    {
+      "channel_id": "ch_10",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Hybrid PQC enabled for mobile to switch after ch_03."
+    }
+  ],
+  "rule_violations": [],
+  "plan_violations": [],
+  "council": {
+    "proposal": {
+      "reasoning": "Sandbox telemetry shows ch_07 (svc_switch -> svc_partner) failed under hybrid_only because svc_partner is legacy_only and only offers X25519. All nine hybrid_capable channels should adopt hybrid_preferred (X25519MLKEM768:X25519) starting with high-Mosca-risk core links (ch_08, ch_04, ch_03), while ch_07 receives a documented exception with compensating controls.",
+      "policies": [
+        {
+          "channel_id": "ch_01",
+          "mode": "hybrid_preferred",
+          "groups": "X25519MLKEM768:X25519",
+          "rationale": "Portal to gateway is hybrid_capable; enables ML-KEM hybrid key exchange with classical fallback."
+        },
+        {
+          "channel_id": "ch_02",
+          "mode": "hybrid_preferred",
+          "groups": "X25519MLKEM768:X25519",
+          "rationale": "Mobile backend to gateway is hybrid_capable; supports phased rollout."
+        },
+        {
+          "channel_id": "ch_03",
+          "mode": "hybrid_preferred",
+          "groups": "X25519MLKEM768:X25519",
+          "rationale": "High-blast-radius gateway-to-switch channel; migrate after ch_04."
+        },
+        {
+          "channel_id": "ch_04",
+          "mode": "hybrid_preferred",
+          "groups": "X25519MLKEM768:X25519",
+          "rationale": "Red-band switch-to-core channel (15y shelf life); migrate after ch_08."
+        },
+        {
+          "channel_id": "ch_05",
+          "mode": "hybrid_preferred",
+          "groups": "X25519MLKEM768:X25519",
+          "rationale": "Switch to card processor supports hybrid TLS 1.3 groups."
+        },
+        {
+          "channel_id": "ch_06",
+          "mode": "hybrid_preferred",
+          "groups": "X25519MLKEM768:X25519",
+          "rationale": "Switch to fraud engine supports hybrid TLS 1.3 groups."
+        },
+        {
+          "channel_id": "ch_07",
+          "mode": "exception",
+          "groups": "X25519",
+          "rationale": "Compatibility blocker: svc_partner is legacy_only and failed under hybrid_only. Keep X25519 under accepted risk with IPsec IKEv2 tunnel and 24-hour ephemeral key rotation."
+        },
+        {
+          "channel_id": "ch_08",
+          "mode": "hybrid_preferred",
+          "groups": "X25519MLKEM768:X25519",
+          "rationale": "Highest Mosca risk (20y shelf life) core-to-HSM channel; migrate first as prerequisite for ch_04."
+        },
+        {
+          "channel_id": "ch_09",
+          "mode": "hybrid_preferred",
+          "groups": "X25519MLKEM768:X25519",
+          "rationale": "Low-risk fraud-to-notify link; safe to upgrade to hybrid_preferred."
+        },
+        {
+          "channel_id": "ch_10",
+          "mode": "hybrid_preferred",
+          "groups": "X25519MLKEM768:X25519",
+          "rationale": "Mobile-to-switch channel; migrate after ch_03."
+        }
+      ]
+    },
+    "review": {
+      "summary": "Proposed policies avoid the ch_07 naive hybrid_only failure by placing the legacy partner link in an exception state with compensating controls while upgrading all nine hybrid_capable channels. Ensure execution respects prerequisite order ch_08 -> ch_04 -> ch_03 -> ch_10 and record ch_07 in the accepted-risk register.",
+      "objections": [
+        {
+          "channel_id": "ch_07",
+          "severity": "warning",
+          "issue": "ch_07 carries a 10-year data shelf life over classical X25519; legacy partner cannot negotiate ML-KEM, creating residual harvest-now-decrypt-later exposure until partner upgrades."
+        },
+        {
+          "channel_id": "ch_03",
+          "severity": "info",
+          "issue": "ch_03 and ch_10 depend on downstream ch_04 and ch_08; applying hybrid_preferred out of order could trigger transient negotiation skew."
+        }
+      ],
+      "suggested_changes": [
+        {
+          "channel_id": "ch_07",
+          "recommended_mode": "exception",
+          "recommended_groups": "X25519",
+          "reason": "Retain exception with explicit compensating controls (IPsec tunnel, 24h key rotation, quarterly partner upgrade review) and schedule partner onboarding."
+        },
+        {
+          "channel_id": "ch_08",
+          "recommended_mode": "hybrid_preferred",
+          "recommended_groups": "X25519MLKEM768:X25519",
+          "reason": "Prioritize ch_08 in Phase 1 before ch_04, ch_03, and ch_10."
+        }
+      ]
+    },
+    "final_policies": [
+      {
+        "channel_id": "ch_01",
+        "mode": "hybrid_preferred",
+        "groups": "X25519MLKEM768:X25519",
+        "rationale": "Hybrid PQC enabled with X25519 fallback for portal to gateway."
+      },
+      {
+        "channel_id": "ch_02",
+        "mode": "hybrid_preferred",
+        "groups": "X25519MLKEM768:X25519",
+        "rationale": "Hybrid PQC enabled with X25519 fallback for mobile to gateway."
+      },
+      {
+        "channel_id": "ch_03",
+        "mode": "hybrid_preferred",
+        "groups": "X25519MLKEM768:X25519",
+        "rationale": "Hybrid PQC enabled after downstream ch_04 migration."
+      },
+      {
+        "channel_id": "ch_04",
+        "mode": "hybrid_preferred",
+        "groups": "X25519MLKEM768:X25519",
+        "rationale": "Red-band switch-to-core channel protected with hybrid ML-KEM after ch_08."
+      },
+      {
+        "channel_id": "ch_05",
+        "mode": "hybrid_preferred",
+        "groups": "X25519MLKEM768:X25519",
+        "rationale": "Hybrid PQC enabled for switch to card processor."
+      },
+      {
+        "channel_id": "ch_06",
+        "mode": "hybrid_preferred",
+        "groups": "X25519MLKEM768:X25519",
+        "rationale": "Hybrid PQC enabled for switch to fraud engine."
+      },
+      {
+        "channel_id": "ch_07",
+        "mode": "exception",
+        "groups": "X25519",
+        "rationale": "Accepted risk for legacy_only partner link (ch_07); compensating controls: dedicated IPsec tunnel, 24h ephemeral key rotation, and tracked partner upgrade SLA."
+      },
+      {
+        "channel_id": "ch_08",
+        "mode": "hybrid_preferred",
+        "groups": "X25519MLKEM768:X25519",
+        "rationale": "Phase 1 priority for highest-risk core-to-HSM channel."
+      },
+      {
+        "channel_id": "ch_09",
+        "mode": "hybrid_preferred",
+        "groups": "X25519MLKEM768:X25519",
+        "rationale": "Hybrid PQC enabled for fraud to notification service."
+      },
+      {
+        "channel_id": "ch_10",
+        "mode": "hybrid_preferred",
+        "groups": "X25519MLKEM768:X25519",
+        "rationale": "Hybrid PQC enabled for mobile to switch after ch_03."
+      }
+    ],
+    "violations": [],
+    "used_fallback": true,
+    "adjudication_rationale": "Final council recommendation keeps ch_07 on classical X25519 under a documented exception with compensating controls (IPsec tunnel + 24h key rotation) to eliminate partner handshake outages, while migrating all nine hybrid_capable channels to hybrid_preferred (X25519MLKEM768:X25519) in prerequisite order.",
+    "accepted_risks": [
+      "ch_07"
+    ]
+  },
+  "diff": {
+    "summary": {
+      "total_channels": 10,
+      "hybrid_channels": 9,
+      "exception_channels": 1,
+      "classical_channels": 0
+    },
+    "nodes": [
+      {
+        "service_id": "svc_gateway",
+        "name": "API Gateway",
+        "criticality": 9,
+        "status": "hybrid",
+        "modes": [
+          "hybrid_preferred"
+        ]
+      },
+      {
+        "service_id": "svc_portal",
+        "name": "Customer Portal",
+        "criticality": 6,
+        "status": "hybrid",
+        "modes": [
+          "hybrid_preferred"
+        ]
+      },
+      {
+        "service_id": "svc_mobile",
+        "name": "Mobile Backend (UPI-style)",
+        "criticality": 8,
+        "status": "hybrid",
+        "modes": [
+          "hybrid_preferred"
+        ]
+      },
+      {
+        "service_id": "svc_switch",
+        "name": "Payment Switch",
+        "criticality": 10,
+        "status": "mixed",
+        "modes": [
+          "exception",
+          "hybrid_preferred"
+        ]
+      },
+      {
+        "service_id": "svc_core",
+        "name": "Core Banking / Ledger",
+        "criticality": 10,
+        "status": "hybrid",
+        "modes": [
+          "hybrid_preferred"
+        ]
+      },
+      {
+        "service_id": "svc_card",
+        "name": "Card Processor",
+        "criticality": 8,
+        "status": "hybrid",
+        "modes": [
+          "hybrid_preferred"
+        ]
+      },
+      {
+        "service_id": "svc_fraud",
+        "name": "Fraud Engine",
+        "criticality": 7,
+        "status": "hybrid",
+        "modes": [
+          "hybrid_preferred"
+        ]
+      },
+      {
+        "service_id": "svc_notify",
+        "name": "Notification Service",
+        "criticality": 3,
+        "status": "hybrid",
+        "modes": [
+          "hybrid_preferred"
+        ]
+      },
+      {
+        "service_id": "svc_hsm",
+        "name": "HSM Gateway",
+        "criticality": 9,
+        "status": "hybrid",
+        "modes": [
+          "hybrid_preferred"
+        ]
+      },
+      {
+        "service_id": "svc_partner",
+        "name": "Partner Bank Link (legacy)",
+        "criticality": 7,
+        "status": "mixed",
+        "modes": [
+          "exception"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "channel_id": "ch_01",
+        "source": "svc_portal",
+        "target": "svc_gateway",
+        "before_kex": "ECDHE-P256",
+        "before_sig": "RSA-2048",
+        "after_mode": "hybrid_preferred",
+        "after_groups": "X25519MLKEM768:X25519",
+        "changed": true,
+        "color": "green",
+        "risk_score": 5.84,
+        "rationale": "Hybrid PQC enabled with X25519 fallback for portal to gateway."
+      },
+      {
+        "channel_id": "ch_02",
+        "source": "svc_mobile",
+        "target": "svc_gateway",
+        "before_kex": "ECDHE-P256",
+        "before_sig": "RSA-2048",
+        "after_mode": "hybrid_preferred",
+        "after_groups": "X25519MLKEM768:X25519",
+        "changed": true,
+        "color": "green",
+        "risk_score": 7.51,
+        "rationale": "Hybrid PQC enabled with X25519 fallback for mobile to gateway."
+      },
+      {
+        "channel_id": "ch_03",
+        "source": "svc_gateway",
+        "target": "svc_switch",
+        "before_kex": "ECDHE-P256",
+        "before_sig": "RSA-2048",
+        "after_mode": "hybrid_preferred",
+        "after_groups": "X25519MLKEM768:X25519",
+        "changed": true,
+        "color": "green",
+        "risk_score": 39.09,
+        "rationale": "Hybrid PQC enabled after downstream ch_04 migration."
+      },
+      {
+        "channel_id": "ch_04",
+        "source": "svc_switch",
+        "target": "svc_core",
+        "before_kex": "RSA-2048",
+        "before_sig": "RSA-2048",
+        "after_mode": "hybrid_preferred",
+        "after_groups": "X25519MLKEM768:X25519",
+        "changed": true,
+        "color": "green",
+        "risk_score": 64.34,
+        "rationale": "Red-band switch-to-core channel protected with hybrid ML-KEM after ch_08."
+      },
+      {
+        "channel_id": "ch_05",
+        "source": "svc_switch",
+        "target": "svc_card",
+        "before_kex": "RSA-2048",
+        "before_sig": "RSA-2048",
+        "after_mode": "hybrid_preferred",
+        "after_groups": "X25519MLKEM768:X25519",
+        "changed": true,
+        "color": "green",
+        "risk_score": 32.67,
+        "rationale": "Hybrid PQC enabled for switch to card processor."
+      },
+      {
+        "channel_id": "ch_06",
+        "source": "svc_switch",
+        "target": "svc_fraud",
+        "before_kex": "ECDHE-P256",
+        "before_sig": "ECDSA-P256",
+        "after_mode": "hybrid_preferred",
+        "after_groups": "X25519MLKEM768:X25519",
+        "changed": true,
+        "color": "green",
+        "risk_score": 22.76,
+        "rationale": "Hybrid PQC enabled for switch to fraud engine."
+      },
+      {
+        "channel_id": "ch_07",
+        "source": "svc_switch",
+        "target": "svc_partner",
+        "before_kex": "RSA-2048",
+        "before_sig": "RSA-2048",
+        "after_mode": "exception",
+        "after_groups": "X25519",
+        "changed": true,
+        "color": "amber",
+        "risk_score": 43.16,
+        "rationale": "Accepted risk for legacy_only partner link (ch_07); compensating controls: dedicated IPsec tunnel, 24h ephemeral key rotation, and tracked partner upgrade SLA."
+      },
+      {
+        "channel_id": "ch_08",
+        "source": "svc_core",
+        "target": "svc_hsm",
+        "before_kex": "RSA-2048",
+        "before_sig": "RSA-2048",
+        "after_mode": "hybrid_preferred",
+        "after_groups": "X25519MLKEM768:X25519",
+        "changed": true,
+        "color": "green",
+        "risk_score": 79.81,
+        "rationale": "Phase 1 priority for highest-risk core-to-HSM channel."
+      },
+      {
+        "channel_id": "ch_09",
+        "source": "svc_fraud",
+        "target": "svc_notify",
+        "before_kex": "ECDHE-P256",
+        "before_sig": "ECDSA-P256",
+        "after_mode": "hybrid_preferred",
+        "after_groups": "X25519MLKEM768:X25519",
+        "changed": true,
+        "color": "green",
+        "risk_score": 11.17,
+        "rationale": "Hybrid PQC enabled for fraud to notification service."
+      },
+      {
+        "channel_id": "ch_10",
+        "source": "svc_mobile",
+        "target": "svc_switch",
+        "before_kex": "ECDHE-P256",
+        "before_sig": "RSA-2048",
+        "after_mode": "hybrid_preferred",
+        "after_groups": "X25519MLKEM768:X25519",
+        "changed": true,
+        "color": "green",
+        "risk_score": 16.52,
+        "rationale": "Hybrid PQC enabled for mobile to switch after ch_03."
+      }
+    ]
+  },
+  "handshakes": {
+    "classical": [
+      {
+        "channel_id": "ch_01",
+        "client_groups": "X25519",
+        "server_groups": "X25519",
+        "success": true,
+        "negotiated_group": "X25519",
+        "latency_ms": 1031.47,
+        "error": null
+      },
+      {
+        "channel_id": "ch_02",
+        "client_groups": "X25519",
+        "server_groups": "X25519",
+        "success": true,
+        "negotiated_group": "X25519",
+        "latency_ms": 1038.74,
+        "error": null
+      },
+      {
+        "channel_id": "ch_03",
+        "client_groups": "X25519",
+        "server_groups": "X25519",
+        "success": true,
+        "negotiated_group": "X25519",
+        "latency_ms": 1049.31,
+        "error": null
+      },
+      {
+        "channel_id": "ch_04",
+        "client_groups": "X25519",
+        "server_groups": "X25519",
+        "success": true,
+        "negotiated_group": "X25519",
+        "latency_ms": 1037.25,
+        "error": null
+      },
+      {
+        "channel_id": "ch_05",
+        "client_groups": "X25519",
+        "server_groups": "X25519",
+        "success": true,
+        "negotiated_group": "X25519",
+        "latency_ms": 1037.47,
+        "error": null
+      },
+      {
+        "channel_id": "ch_06",
+        "client_groups": "X25519",
+        "server_groups": "X25519",
+        "success": true,
+        "negotiated_group": "X25519",
+        "latency_ms": 1050.91,
+        "error": null
+      },
+      {
+        "channel_id": "ch_07",
+        "client_groups": "X25519",
+        "server_groups": "X25519",
+        "success": true,
+        "negotiated_group": "X25519",
+        "latency_ms": 1031.03,
+        "error": null
+      },
+      {
+        "channel_id": "ch_08",
+        "client_groups": "X25519",
+        "server_groups": "X25519",
+        "success": true,
+        "negotiated_group": "X25519",
+        "latency_ms": 1030.38,
+        "error": null
+      },
+      {
+        "channel_id": "ch_09",
+        "client_groups": "X25519",
+        "server_groups": "X25519",
+        "success": true,
+        "negotiated_group": "X25519",
+        "latency_ms": 1031.24,
+        "error": null
+      },
+      {
+        "channel_id": "ch_10",
+        "client_groups": "X25519",
+        "server_groups": "X25519",
+        "success": true,
+        "negotiated_group": "X25519",
+        "latency_ms": 1031.09,
+        "error": null
+      }
+    ],
+    "naive_hybrid": [
+      {
+        "channel_id": "ch_01",
+        "client_groups": "X25519MLKEM768",
+        "server_groups": "X25519MLKEM768",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1031.43,
+        "error": null
+      },
+      {
+        "channel_id": "ch_02",
+        "client_groups": "X25519MLKEM768",
+        "server_groups": "X25519MLKEM768",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1038.19,
+        "error": null
+      },
+      {
+        "channel_id": "ch_03",
+        "client_groups": "X25519MLKEM768",
+        "server_groups": "X25519MLKEM768",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1032.03,
+        "error": null
+      },
+      {
+        "channel_id": "ch_04",
+        "client_groups": "X25519MLKEM768",
+        "server_groups": "X25519MLKEM768",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1034.17,
+        "error": null
+      },
+      {
+        "channel_id": "ch_05",
+        "client_groups": "X25519MLKEM768",
+        "server_groups": "X25519MLKEM768",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1032.02,
+        "error": null
+      },
+      {
+        "channel_id": "ch_06",
+        "client_groups": "X25519MLKEM768",
+        "server_groups": "X25519MLKEM768",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1031.49,
+        "error": null
+      },
+      {
+        "channel_id": "ch_07",
+        "client_groups": "X25519",
+        "server_groups": "X25519MLKEM768",
+        "success": false,
+        "negotiated_group": null,
+        "latency_ms": 28.15,
+        "error": "AC770000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:../openssl-3.5.4/ssl/record/rec_layer_s3.c:916:SSL alert number 40"
+      },
+      {
+        "channel_id": "ch_08",
+        "client_groups": "X25519MLKEM768",
+        "server_groups": "X25519MLKEM768",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1030.03,
+        "error": null
+      },
+      {
+        "channel_id": "ch_09",
+        "client_groups": "X25519MLKEM768",
+        "server_groups": "X25519MLKEM768",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1031.16,
+        "error": null
+      },
+      {
+        "channel_id": "ch_10",
+        "client_groups": "X25519MLKEM768",
+        "server_groups": "X25519MLKEM768",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1038.46,
+        "error": null
+      }
+    ],
+    "optimized": [
+      {
+        "channel_id": "ch_01",
+        "client_groups": "X25519MLKEM768:X25519",
+        "server_groups": "X25519MLKEM768:X25519",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1030.97,
+        "error": null
+      },
+      {
+        "channel_id": "ch_02",
+        "client_groups": "X25519MLKEM768:X25519",
+        "server_groups": "X25519MLKEM768:X25519",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1030.15,
+        "error": null
+      },
+      {
+        "channel_id": "ch_03",
+        "client_groups": "X25519MLKEM768:X25519",
+        "server_groups": "X25519MLKEM768:X25519",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1038.27,
+        "error": null
+      },
+      {
+        "channel_id": "ch_04",
+        "client_groups": "X25519MLKEM768:X25519",
+        "server_groups": "X25519MLKEM768:X25519",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1031.45,
+        "error": null
+      },
+      {
+        "channel_id": "ch_05",
+        "client_groups": "X25519MLKEM768:X25519",
+        "server_groups": "X25519MLKEM768:X25519",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1031.75,
+        "error": null
+      },
+      {
+        "channel_id": "ch_06",
+        "client_groups": "X25519MLKEM768:X25519",
+        "server_groups": "X25519MLKEM768:X25519",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1031.75,
+        "error": null
+      },
+      {
+        "channel_id": "ch_07",
+        "client_groups": "X25519",
+        "server_groups": "X25519",
+        "success": true,
+        "negotiated_group": "X25519",
+        "latency_ms": 1031.43,
+        "error": null
+      },
+      {
+        "channel_id": "ch_08",
+        "client_groups": "X25519MLKEM768:X25519",
+        "server_groups": "X25519MLKEM768:X25519",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1035.02,
+        "error": null
+      },
+      {
+        "channel_id": "ch_09",
+        "client_groups": "X25519MLKEM768:X25519",
+        "server_groups": "X25519MLKEM768:X25519",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1037.59,
+        "error": null
+      },
+      {
+        "channel_id": "ch_10",
+        "client_groups": "X25519MLKEM768:X25519",
+        "server_groups": "X25519MLKEM768:X25519",
+        "success": true,
+        "negotiated_group": "X25519MLKEM768",
+        "latency_ms": 1040.99,
+        "error": null
+      }
+    ]
+  },
+  "phase_rollout": [
+    {
+      "phase": 1,
+      "migrated_channels": [
+        "ch_06",
+        "ch_08"
+      ],
+      "effort": 6,
+      "handshakes": [
+        {
+          "channel_id": "ch_01",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1032.55,
+          "error": null
+        },
+        {
+          "channel_id": "ch_02",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1033.57,
+          "error": null
+        },
+        {
+          "channel_id": "ch_03",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1030.58,
+          "error": null
+        },
+        {
+          "channel_id": "ch_04",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1037.18,
+          "error": null
+        },
+        {
+          "channel_id": "ch_05",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1058.74,
+          "error": null
+        },
+        {
+          "channel_id": "ch_06",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1042.25,
+          "error": null
+        },
+        {
+          "channel_id": "ch_07",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1044.96,
+          "error": null
+        },
+        {
+          "channel_id": "ch_08",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1037.02,
+          "error": null
+        },
+        {
+          "channel_id": "ch_09",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1029.76,
+          "error": null
+        },
+        {
+          "channel_id": "ch_10",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1035.89,
+          "error": null
+        }
+      ],
+      "all_succeeded": true
+    },
+    {
+      "phase": 2,
+      "migrated_channels": [
+        "ch_04",
+        "ch_09"
+      ],
+      "effort": 5,
+      "handshakes": [
+        {
+          "channel_id": "ch_01",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1037.71,
+          "error": null
+        },
+        {
+          "channel_id": "ch_02",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1038.24,
+          "error": null
+        },
+        {
+          "channel_id": "ch_03",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1038.51,
+          "error": null
+        },
+        {
+          "channel_id": "ch_04",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1035.72,
+          "error": null
+        },
+        {
+          "channel_id": "ch_05",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1036.95,
+          "error": null
+        },
+        {
+          "channel_id": "ch_06",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1037.47,
+          "error": null
+        },
+        {
+          "channel_id": "ch_07",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1031.18,
+          "error": null
+        },
+        {
+          "channel_id": "ch_08",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1033.28,
+          "error": null
+        },
+        {
+          "channel_id": "ch_09",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1031.55,
+          "error": null
+        },
+        {
+          "channel_id": "ch_10",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1045.02,
+          "error": null
+        }
+      ],
+      "all_succeeded": true
+    },
+    {
+      "phase": 3,
+      "migrated_channels": [
+        "ch_03",
+        "ch_05"
+      ],
+      "effort": 6,
+      "handshakes": [
+        {
+          "channel_id": "ch_01",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1031.63,
+          "error": null
+        },
+        {
+          "channel_id": "ch_02",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1030.56,
+          "error": null
+        },
+        {
+          "channel_id": "ch_03",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1049.23,
+          "error": null
+        },
+        {
+          "channel_id": "ch_04",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1036.15,
+          "error": null
+        },
+        {
+          "channel_id": "ch_05",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1031.66,
+          "error": null
+        },
+        {
+          "channel_id": "ch_06",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1030.21,
+          "error": null
+        },
+        {
+          "channel_id": "ch_07",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1045.06,
+          "error": null
+        },
+        {
+          "channel_id": "ch_08",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1038.5,
+          "error": null
+        },
+        {
+          "channel_id": "ch_09",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1036.53,
+          "error": null
+        },
+        {
+          "channel_id": "ch_10",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1038.75,
+          "error": null
+        }
+      ],
+      "all_succeeded": true
+    },
+    {
+      "phase": 4,
+      "migrated_channels": [
+        "ch_02",
+        "ch_10"
+      ],
+      "effort": 5,
+      "handshakes": [
+        {
+          "channel_id": "ch_01",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1045.2,
+          "error": null
+        },
+        {
+          "channel_id": "ch_02",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1032.35,
+          "error": null
+        },
+        {
+          "channel_id": "ch_03",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1033.4,
+          "error": null
+        },
+        {
+          "channel_id": "ch_04",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1029.79,
+          "error": null
+        },
+        {
+          "channel_id": "ch_05",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1031.31,
+          "error": null
+        },
+        {
+          "channel_id": "ch_06",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1043.67,
+          "error": null
+        },
+        {
+          "channel_id": "ch_07",
+          "client_groups": "X25519",
+          "server_groups": "X25519",
+          "success": true,
+          "negotiated_group": "X25519",
+          "latency_ms": 1038.53,
+          "error": null
+        },
+        {
+          "channel_id": "ch_08",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1036.84,
+          "error": null
+        },
+        {
+          "channel_id": "ch_09",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1032.2,
+          "error": null
+        },
+        {
+          "channel_id": "ch_10",
+          "client_groups": "X25519MLKEM768:X25519",
+          "server_groups": "X25519MLKEM768:X25519",
+          "success": true,
+          "negotiated_group": "X25519MLKEM768",
+          "latency_ms": 1030.01,
+          "error": null
+        }
+      ],
+      "all_succeeded": true
+    }
+  ],
+  "latency_stats": {
+    "classical": {
+      "p50_ms": 1034.36,
+      "p95_ms": 1050.19,
+      "mean_ms": 1036.89
+    },
+    "naive_hybrid": {
+      "p50_ms": 1031.76,
+      "p95_ms": 1038.34,
+      "mean_ms": 932.71
+    },
+    "optimized": {
+      "p50_ms": 1031.75,
+      "p95_ms": 1039.77,
+      "mean_ms": 1033.94
+    }
+  }
+}

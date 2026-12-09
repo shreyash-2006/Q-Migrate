@@ -1,0 +1,16 @@
+{
+  "executed_at_utc": "2026-12-08T01:23:26.235652+00:00",
+  "execution_mode": "local",
+  "openssl_version": "OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)",
+  "experiment": "hybrid",
+  "description": "Hybrid PQC works: server X25519MLKEM768:X25519, client X25519MLKEM768.",
+  "result": {
+    "channel_id": "ch_03",
+    "client_groups": "X25519MLKEM768",
+    "server_groups": "X25519MLKEM768:X25519",
+    "success": true,
+    "negotiated_group": "X25519MLKEM768",
+    "latency_ms": 1036.44,
+    "error": null
+  }
+}

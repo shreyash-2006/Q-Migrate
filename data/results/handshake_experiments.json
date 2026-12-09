@@ -1,0 +1,50 @@
+{
+  "classical": {
+    "executed_at_utc": "2026-12-08T01:23:26.235652+00:00",
+    "execution_mode": "local",
+    "openssl_version": "OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)",
+    "experiment": "classical",
+    "description": "Classical baseline: server X25519, client X25519.",
+    "result": {
+      "channel_id": "ch_03",
+      "client_groups": "X25519",
+      "server_groups": "X25519",
+      "success": true,
+      "negotiated_group": "X25519",
+      "latency_ms": 1035.93,
+      "error": null
+    }
+  },
+  "hybrid": {
+    "executed_at_utc": "2026-12-08T01:23:26.235652+00:00",
+    "execution_mode": "local",
+    "openssl_version": "OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)",
+    "experiment": "hybrid",
+    "description": "Hybrid PQC works: server X25519MLKEM768:X25519, client X25519MLKEM768.",
+    "result": {
+      "channel_id": "ch_03",
+      "client_groups": "X25519MLKEM768",
+      "server_groups": "X25519MLKEM768:X25519",
+      "success": true,
+      "negotiated_group": "X25519MLKEM768",
+      "latency_ms": 1036.44,
+      "error": null
+    }
+  },
+  "naive_failure": {
+    "executed_at_utc": "2026-12-08T01:23:26.235652+00:00",
+    "execution_mode": "local",
+    "openssl_version": "OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)",
+    "experiment": "naive_failure",
+    "description": "Naive hybrid_only failure: server enforces X25519MLKEM768 against legacy_only partner peer offering only X25519; handshake fails with no shared key-exchange group.",
+    "result": {
+      "channel_id": "ch_07",
+      "client_groups": "X25519",
+      "server_groups": "X25519MLKEM768",
+      "success": false,
+      "negotiated_group": null,
+      "latency_ms": 30.07,
+      "error": "A8620000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:../openssl-3.5.4/ssl/record/rec_layer_s3.c:916:SSL alert number 40"
+    }
+  }
+}

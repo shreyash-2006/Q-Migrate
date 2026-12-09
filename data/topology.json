@@ -1,0 +1,69 @@
+{
+  "services": [
+    {
+      "id": "svc_gateway",
+      "name": "API Gateway",
+      "criticality": 9,
+      "real_container": true
+    },
+    {
+      "id": "svc_portal",
+      "name": "Customer Portal",
+      "criticality": 6,
+      "real_container": false
+    },
+    {
+      "id": "svc_mobile",
+      "name": "Mobile Backend (UPI-style)",
+      "criticality": 8,
+      "real_container": false
+    },
+    {
+      "id": "svc_switch",
+      "name": "Payment Switch",
+      "criticality": 10,
+      "real_container": true
+    },
+    {
+      "id": "svc_core",
+      "name": "Core Banking / Ledger",
+      "criticality": 10,
+      "real_container": true
+    },
+    {
+      "id": "svc_card",
+      "name": "Card Processor",
+      "criticality": 8,
+      "real_container": false
+    },
+    {
+      "id": "svc_fraud",
+      "name": "Fraud Engine",
+      "criticality": 7,
+      "real_container": false
+    },
+    {
+      "id": "svc_notify",
+      "name": "Notification Service",
+      "criticality": 3,
+      "real_container": false
+    },
+    {
+      "id": "svc_hsm",
+      "name": "HSM Gateway",
+      "criticality": 9,
+      "real_container": false
+    },
+    {
+      "id": "svc_partner",
+      "name": "Partner Bank Link (legacy)",
+      "criticality": 7,
+      "real_container": true
+    }
+  ],
+  "prerequisites": {
+    "ch_03": ["ch_04"],
+    "ch_04": ["ch_08"],
+    "ch_10": ["ch_03"]
+  }
+}

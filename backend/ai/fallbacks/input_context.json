@@ -1,0 +1,112 @@
+{
+  "z_years": 10.0,
+  "risks": [
+    {
+      "channel_id": "ch_08",
+      "mosca_gap": 14.0,
+      "urgency": 0.95,
+      "blast_radius": 0.90,
+      "risk_score": 88.35,
+      "band": "red"
+    },
+    {
+      "channel_id": "ch_04",
+      "mosca_gap": 9.0,
+      "urgency": 0.70,
+      "blast_radius": 0.76,
+      "risk_score": 72.40,
+      "band": "red"
+    },
+    {
+      "channel_id": "ch_03",
+      "mosca_gap": 3.0,
+      "urgency": 0.40,
+      "blast_radius": 0.62,
+      "risk_score": 46.36,
+      "band": "amber"
+    },
+    {
+      "channel_id": "ch_07",
+      "mosca_gap": 5.0,
+      "urgency": 0.50,
+      "blast_radius": 0.54,
+      "risk_score": 43.86,
+      "band": "amber"
+    },
+    {
+      "channel_id": "ch_05",
+      "mosca_gap": 0.0,
+      "urgency": 0.25,
+      "blast_radius": 0.56,
+      "risk_score": 33.66,
+      "band": "amber"
+    },
+    {
+      "channel_id": "ch_10",
+      "mosca_gap": -2.0,
+      "urgency": 0.15,
+      "blast_radius": 0.24,
+      "risk_score": 16.74,
+      "band": "green"
+    },
+    {
+      "channel_id": "ch_06",
+      "mosca_gap": -3.0,
+      "urgency": 0.10,
+      "blast_radius": 0.55,
+      "risk_score": 23.80,
+      "band": "green"
+    },
+    {
+      "channel_id": "ch_02",
+      "mosca_gap": -5.0,
+      "urgency": 0.00,
+      "blast_radius": 0.23,
+      "risk_score": 7.82,
+      "band": "green"
+    },
+    {
+      "channel_id": "ch_01",
+      "mosca_gap": -6.0,
+      "urgency": 0.00,
+      "blast_radius": 0.20,
+      "risk_score": 6.00,
+      "band": "green"
+    },
+    {
+      "channel_id": "ch_09",
+      "mosca_gap": -8.0,
+      "urgency": 0.00,
+      "blast_radius": 0.48,
+      "risk_score": 9.60,
+      "band": "green"
+    }
+  ],
+  "graph_summary": {
+    "services": 10,
+    "channels": [
+      {"id": "ch_01", "source": "svc_portal", "target": "svc_gateway", "client_capability": "hybrid_capable", "prerequisites": []},
+      {"id": "ch_02", "source": "svc_mobile", "target": "svc_gateway", "client_capability": "hybrid_capable", "prerequisites": []},
+      {"id": "ch_03", "source": "svc_gateway", "target": "svc_switch", "client_capability": "hybrid_capable", "prerequisites": ["ch_04"]},
+      {"id": "ch_04", "source": "svc_switch", "target": "svc_core", "client_capability": "hybrid_capable", "prerequisites": ["ch_08"]},
+      {"id": "ch_05", "source": "svc_switch", "target": "svc_card", "client_capability": "hybrid_capable", "prerequisites": []},
+      {"id": "ch_06", "source": "svc_switch", "target": "svc_fraud", "client_capability": "hybrid_capable", "prerequisites": []},
+      {"id": "ch_07", "source": "svc_switch", "target": "svc_partner", "client_capability": "legacy_only", "prerequisites": []},
+      {"id": "ch_08", "source": "svc_core", "target": "svc_hsm", "client_capability": "hybrid_capable", "prerequisites": []},
+      {"id": "ch_09", "source": "svc_fraud", "target": "svc_notify", "client_capability": "hybrid_capable", "prerequisites": []},
+      {"id": "ch_10", "source": "svc_mobile", "target": "svc_switch", "client_capability": "hybrid_capable", "prerequisites": ["ch_03"]}
+    ],
+    "notes": "ch_07 (svc_switch -> svc_partner) is legacy_only and caused handshake failure under naive hybrid_only policy. Prerequisite chain: ch_08 -> ch_04 -> ch_03 -> ch_10."
+  },
+  "failing_handshakes": [
+    {
+      "channel_id": "ch_07",
+      "client_groups": "X25519",
+      "server_groups": "X25519MLKEM768",
+      "success": false,
+      "negotiated_group": null,
+      "latency_ms": 30.07,
+      "error": "ssl/tls alert handshake failure: SSL alert number 40 (no shared key-exchange group)"
+    }
+  ]
+}

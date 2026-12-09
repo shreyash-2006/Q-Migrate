@@ -1,0 +1,29 @@
+{
+  "summary": "Proposed policies avoid the ch_07 naive hybrid_only failure by placing the legacy partner link in an exception state with compensating controls while upgrading all nine hybrid_capable channels. Ensure execution respects prerequisite order ch_08 -> ch_04 -> ch_03 -> ch_10 and record ch_07 in the accepted-risk register.",
+  "objections": [
+    {
+      "channel_id": "ch_07",
+      "severity": "warning",
+      "issue": "ch_07 carries a 10-year data shelf life over classical X25519; legacy partner cannot negotiate ML-KEM, creating residual harvest-now-decrypt-later exposure until partner upgrades."
+    },
+    {
+      "channel_id": "ch_03",
+      "severity": "info",
+      "issue": "ch_03 and ch_10 depend on downstream ch_04 and ch_08; applying hybrid_preferred out of order could trigger transient negotiation skew."
+    }
+  ],
+  "suggested_changes": [
+    {
+      "channel_id": "ch_07",
+      "recommended_mode": "exception",
+      "recommended_groups": "X25519",
+      "reason": "Retain exception with explicit compensating controls (IPsec tunnel, 24h key rotation, quarterly partner upgrade review) and schedule partner onboarding."
+    },
+    {
+      "channel_id": "ch_08",
+      "recommended_mode": "hybrid_preferred",
+      "recommended_groups": "X25519MLKEM768:X25519",
+      "reason": "Prioritize ch_08 in Phase 1 before ch_04, ch_03, and ch_10."
+    }
+  ]
+}

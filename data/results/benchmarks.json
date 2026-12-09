@@ -1,0 +1,204 @@
+{
+  "generated_at_utc": "2026-12-09T07:26:41.836780+00:00",
+  "runs_per_scenario": 2,
+  "tx_count_per_run": 20,
+  "z_years": 10.0,
+  "machine_specs": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+    "cpu_count": 8,
+    "python_version": "3.12.8",
+    "openssl_version": "OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)"
+  },
+  "summary": {
+    "classical": {
+      "handshake_success_rate": {
+        "mean": 1.0,
+        "stdev": 0.0
+      },
+      "quantum_safe_fraction": {
+        "mean": 0.0,
+        "stdev": 0.0
+      },
+      "residual_risk": {
+        "mean": 322.87,
+        "stdev": 0.0
+      },
+      "downtime_events": {
+        "mean": 0.0,
+        "stdev": 0.0
+      },
+      "latency_p50_ms": {
+        "mean": 1033.025,
+        "stdev": 1.888
+      },
+      "latency_p95_ms": {
+        "mean": 1048.595,
+        "stdev": 2.2557
+      },
+      "tx_committed": {
+        "mean": 19.0,
+        "stdev": 0.0
+      },
+      "tx_rejected_bad_sig": {
+        "mean": 1.0,
+        "stdev": 0.0
+      },
+      "tx_failed_conn": {
+        "mean": 0.0,
+        "stdev": 0.0
+      }
+    },
+    "naive_hybrid": {
+      "handshake_success_rate": {
+        "mean": 0.9,
+        "stdev": 0.0
+      },
+      "quantum_safe_fraction": {
+        "mean": 0.8663,
+        "stdev": 0.0
+      },
+      "residual_risk": {
+        "mean": 43.16,
+        "stdev": 0.0
+      },
+      "downtime_events": {
+        "mean": 1.0,
+        "stdev": 0.0
+      },
+      "latency_p50_ms": {
+        "mean": 1034.275,
+        "stdev": 3.5567
+      },
+      "latency_p95_ms": {
+        "mean": 1044.065,
+        "stdev": 8.0964
+      },
+      "tx_committed": {
+        "mean": 16.0,
+        "stdev": 0.0
+      },
+      "tx_rejected_bad_sig": {
+        "mean": 1.0,
+        "stdev": 0.0
+      },
+      "tx_failed_conn": {
+        "mean": 3.0,
+        "stdev": 0.0
+      }
+    },
+    "optimized": {
+      "handshake_success_rate": {
+        "mean": 1.0,
+        "stdev": 0.0
+      },
+      "quantum_safe_fraction": {
+        "mean": 0.8663,
+        "stdev": 0.0
+      },
+      "residual_risk": {
+        "mean": 43.16,
+        "stdev": 0.0
+      },
+      "downtime_events": {
+        "mean": 0.0,
+        "stdev": 0.0
+      },
+      "latency_p50_ms": {
+        "mean": 1031.565,
+        "stdev": 0.2616
+      },
+      "latency_p95_ms": {
+        "mean": 1039.38,
+        "stdev": 0.5515
+      },
+      "tx_committed": {
+        "mean": 19.0,
+        "stdev": 0.0
+      },
+      "tx_rejected_bad_sig": {
+        "mean": 1.0,
+        "stdev": 0.0
+      },
+      "tx_failed_conn": {
+        "mean": 0.0,
+        "stdev": 0.0
+      }
+    }
+  },
+  "raw_runs": {
+    "classical": [
+      {
+        "handshake_success_rate": 1.0,
+        "quantum_safe_fraction": 0.0,
+        "residual_risk": 322.87,
+        "downtime_events": 0,
+        "latency_p50_ms": 1031.69,
+        "latency_p95_ms": 1047.0,
+        "tx_committed": 19,
+        "tx_rejected_bad_sig": 1,
+        "tx_failed_conn": 0
+      },
+      {
+        "handshake_success_rate": 1.0,
+        "quantum_safe_fraction": 0.0,
+        "residual_risk": 322.87,
+        "downtime_events": 0,
+        "latency_p50_ms": 1034.36,
+        "latency_p95_ms": 1050.19,
+        "tx_committed": 19,
+        "tx_rejected_bad_sig": 1,
+        "tx_failed_conn": 0
+      }
+    ],
+    "naive_hybrid": [
+      {
+        "handshake_success_rate": 0.9,
+        "quantum_safe_fraction": 0.8663,
+        "residual_risk": 43.16,
+        "downtime_events": 1,
+        "latency_p50_ms": 1036.79,
+        "latency_p95_ms": 1049.79,
+        "tx_committed": 16,
+        "tx_rejected_bad_sig": 1,
+        "tx_failed_conn": 3
+      },
+      {
+        "handshake_success_rate": 0.9,
+        "quantum_safe_fraction": 0.8663,
+        "residual_risk": 43.16,
+        "downtime_events": 1,
+        "latency_p50_ms": 1031.76,
+        "latency_p95_ms": 1038.34,
+        "tx_committed": 16,
+        "tx_rejected_bad_sig": 1,
+        "tx_failed_conn": 3
+      }
+    ],
+    "optimized": [
+      {
+        "handshake_success_rate": 1.0,
+        "quantum_safe_fraction": 0.8663,
+        "residual_risk": 43.16,
+        "downtime_events": 0,
+        "latency_p50_ms": 1031.38,
+        "latency_p95_ms": 1038.99,
+        "tx_committed": 19,
+        "tx_rejected_bad_sig": 1,
+        "tx_failed_conn": 0
+      },
+      {
+        "handshake_success_rate": 1.0,
+        "quantum_safe_fraction": 0.8663,
+        "residual_risk": 43.16,
+        "downtime_events": 0,
+        "latency_p50_ms": 1031.75,
+        "latency_p95_ms": 1039.77,
+        "tx_committed": 19,
+        "tx_rejected_bad_sig": 1,
+        "tx_failed_conn": 0
+      }
+    ]
+  }
+}

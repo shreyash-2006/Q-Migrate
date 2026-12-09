@@ -1,0 +1,126 @@
+{
+  "bomFormat": "CycloneDX-CBOM-lite",
+  "version": 1,
+  "components": [
+    {
+      "id": "ch_01",
+      "type": "tls-channel",
+      "source": "svc_portal",
+      "target": "svc_gateway",
+      "key_exchange": "ECDHE-P256",
+      "signature": "RSA-2048",
+      "tls_version": "1.3",
+      "data_shelf_life_years": 2,
+      "migration_effort": 2,
+      "client_capability": "hybrid_capable"
+    },
+    {
+      "id": "ch_02",
+      "type": "tls-channel",
+      "source": "svc_mobile",
+      "target": "svc_gateway",
+      "key_exchange": "ECDHE-P256",
+      "signature": "RSA-2048",
+      "tls_version": "1.3",
+      "data_shelf_life_years": 3,
+      "migration_effort": 2,
+      "client_capability": "hybrid_capable"
+    },
+    {
+      "id": "ch_03",
+      "type": "tls-channel",
+      "source": "svc_gateway",
+      "target": "svc_switch",
+      "key_exchange": "ECDHE-P256",
+      "signature": "RSA-2048",
+      "tls_version": "1.3",
+      "data_shelf_life_years": 10,
+      "migration_effort": 3,
+      "client_capability": "hybrid_capable"
+    },
+    {
+      "id": "ch_04",
+      "type": "tls-channel",
+      "source": "svc_switch",
+      "target": "svc_core",
+      "key_exchange": "RSA-2048",
+      "signature": "RSA-2048",
+      "tls_version": "1.2",
+      "data_shelf_life_years": 15,
+      "migration_effort": 4,
+      "client_capability": "hybrid_capable"
+    },
+    {
+      "id": "ch_05",
+      "type": "tls-channel",
+      "source": "svc_switch",
+      "target": "svc_card",
+      "key_exchange": "RSA-2048",
+      "signature": "RSA-2048",
+      "tls_version": "1.2",
+      "data_shelf_life_years": 7,
+      "migration_effort": 3,
+      "client_capability": "hybrid_capable"
+    },
+    {
+      "id": "ch_06",
+      "type": "tls-channel",
+      "source": "svc_switch",
+      "target": "svc_fraud",
+      "key_exchange": "ECDHE-P256",
+      "signature": "ECDSA-P256",
+      "tls_version": "1.3",
+      "data_shelf_life_years": 5,
+      "migration_effort": 2,
+      "client_capability": "hybrid_capable"
+    },
+    {
+      "id": "ch_07",
+      "type": "tls-channel",
+      "source": "svc_switch",
+      "target": "svc_partner",
+      "key_exchange": "RSA-2048",
+      "signature": "RSA-2048",
+      "tls_version": "1.2",
+      "data_shelf_life_years": 10,
+      "migration_effort": 5,
+      "client_capability": "legacy_only"
+    },
+    {
+      "id": "ch_08",
+      "type": "tls-channel",
+      "source": "svc_core",
+      "target": "svc_hsm",
+      "key_exchange": "RSA-2048",
+      "signature": "RSA-2048",
+      "tls_version": "1.2",
+      "data_shelf_life_years": 20,
+      "migration_effort": 4,
+      "client_capability": "hybrid_capable"
+    },
+    {
+      "id": "ch_09",
+      "type": "tls-channel",
+      "source": "svc_fraud",
+      "target": "svc_notify",
+      "key_exchange": "ECDHE-P256",
+      "signature": "ECDSA-P256",
+      "tls_version": "1.3",
+      "data_shelf_life_years": 1,
+      "migration_effort": 1,
+      "client_capability": "hybrid_capable"
+    },
+    {
+      "id": "ch_10",
+      "type": "tls-channel",
+      "source": "svc_mobile",
+      "target": "svc_switch",
+      "key_exchange": "ECDHE-P256",
+      "signature": "RSA-2048",
+      "tls_version": "1.3",
+      "data_shelf_life_years": 5,
+      "migration_effort": 3,
+      "client_capability": "hybrid_capable"
+    }
+  ]
+}

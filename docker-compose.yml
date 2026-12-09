@@ -1,0 +1,97 @@
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: sandbox/Dockerfile.openssl
+    container_name: qmigrate_gateway
+    hostname: gateway
+    environment:
+      SERVICE_NAME: svc_gateway
+      PORT: "8443"
+      GROUPS: ${GATEWAY_GROUPS:-X25519}
+      CERT_MODE: ${GATEWAY_CERT_MODE:-pq}
+    volumes:
+      - ./sandbox/certs:/certs:ro
+    ports:
+      - "18441:8443"
+    command: ["/usr/local/bin/start_server.sh"]
+    networks:
+      - qmigrate_net
+
+  switch:
+    build:
+      context: .
+      dockerfile: sandbox/Dockerfile.openssl
+    container_name: qmigrate_switch
+    hostname: switch
+    environment:
+      SERVICE_NAME: svc_switch
+      PORT: "8443"
+      GROUPS: ${SWITCH_GROUPS:-X25519}
+      CERT_MODE: ${SWITCH_CERT_MODE:-pq}
+    volumes:
+      - ./sandbox/certs:/certs:ro
+    ports:
+      - "18442:8443"
+    command: ["/usr/local/bin/start_server.sh"]
+    networks:
+      - qmigrate_net
+
+  core:
+    build:
+      context: .
+      dockerfile: sandbox/Dockerfile.openssl
+    container_name: qmigrate_core
+    hostname: core
+    environment:
+      SERVICE_NAME: svc_core
+      PORT: "8443"
+      GROUPS: ${CORE_GROUPS:-X25519}
+      CERT_MODE: ${CORE_CERT_MODE:-pq}
+    volumes:
+      - ./sandbox/certs:/certs:ro
+    ports:
+      - "18443:8443"
+    command: ["/usr/local/bin/start_server.sh"]
+    networks:
+      - qmigrate_net
+
+  partner:
+    build:
+      context: .
+      dockerfile: sandbox/Dockerfile.openssl
+    container_name: qmigrate_partner
+    hostname: partner
+    environment:
+      SERVICE_NAME: svc_partner
+      PORT: "8443"
+      GROUPS: ${PARTNER_GROUPS:-X25519}
+      CERT_MODE: classical
+    volumes:
+      - ./sandbox/certs:/certs:ro
+    ports:
+      - "18444:8443"
+    command: ["/usr/local/bin/start_server.sh"]
+    networks:
+      - qmigrate_net
+
+  client:
+    build:
+      context: .
+      dockerfile: sandbox/Dockerfile.openssl
+    container_name: client
+    hostname: client
+    volumes:
+      - ./sandbox/certs:/certs:ro
+    entrypoint: ["sh", "-c", "sleep infinity"]
+    depends_on:
+      - gateway
+      - switch
+      - core
+      - partner
+    networks:
+      - qmigrate_net
+
+networks:
+  qmigrate_net:
+    driver: bridge

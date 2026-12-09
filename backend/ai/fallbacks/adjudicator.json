@@ -1,0 +1,68 @@
+{
+  "rationale": "Final council recommendation keeps ch_07 on classical X25519 under a documented exception with compensating controls (IPsec tunnel + 24h key rotation) to eliminate partner handshake outages, while migrating all nine hybrid_capable channels to hybrid_preferred (X25519MLKEM768:X25519) in prerequisite order.",
+  "accepted_risks": [
+    "ch_07"
+  ],
+  "policies": [
+    {
+      "channel_id": "ch_01",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Hybrid PQC enabled with X25519 fallback for portal to gateway."
+    },
+    {
+      "channel_id": "ch_02",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Hybrid PQC enabled with X25519 fallback for mobile to gateway."
+    },
+    {
+      "channel_id": "ch_03",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Hybrid PQC enabled after downstream ch_04 migration."
+    },
+    {
+      "channel_id": "ch_04",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Red-band switch-to-core channel protected with hybrid ML-KEM after ch_08."
+    },
+    {
+      "channel_id": "ch_05",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Hybrid PQC enabled for switch to card processor."
+    },
+    {
+      "channel_id": "ch_06",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Hybrid PQC enabled for switch to fraud engine."
+    },
+    {
+      "channel_id": "ch_07",
+      "mode": "exception",
+      "groups": "X25519",
+      "rationale": "Accepted risk for legacy_only partner link (ch_07); compensating controls: dedicated IPsec tunnel, 24h ephemeral key rotation, and tracked partner upgrade SLA."
+    },
+    {
+      "channel_id": "ch_08",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Phase 1 priority for highest-risk core-to-HSM channel."
+    },
+    {
+      "channel_id": "ch_09",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Hybrid PQC enabled for fraud to notification service."
+    },
+    {
+      "channel_id": "ch_10",
+      "mode": "hybrid_preferred",
+      "groups": "X25519MLKEM768:X25519",
+      "rationale": "Hybrid PQC enabled for mobile to switch after ch_03."
+    }
+  ]
+}
