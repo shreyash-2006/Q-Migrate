@@ -6,6 +6,13 @@ from ortools.sat.python import cp_model
 
 from backend.schemas import Channel, MigrationPlan, MigrationStep, RiskResult
 
+STRATEGIES = {
+    'security': (80, 5, 10, 5),
+    'balanced': (45, 20, 25, 10),
+    'cost': (30, 50, 15, 5),
+    'continuity': (30, 10, 50, 10),
+}
+
 
 def _greedy_fallback(
     channels: list[Channel],
@@ -35,7 +42,7 @@ def _greedy_fallback(
         for ch in list(remaining):
             if any(dep not in placed for dep in ch.prerequisites):
                 continue
-            min_phase = max((placed[dep] for dep in ch.prerequisites), default=1)
+            min_phase = max((placed[dep] + 1 for dep in ch.prerequisites), default=1)
             for p in range(min_phase, phases + 1):
                 if phase_effort[p] + ch.migration_effort <= budget_per_phase:
                     phase_buckets[p].append(ch.id)
@@ -63,6 +70,7 @@ def _greedy_fallback(
         unmigrated=sorted(unmigrated),
         objective_value=round(obj, 2),
         solver_status="GREEDY_FALLBACK",
+        strategy='baseline',
     )
 
 
@@ -71,8 +79,15 @@ def optimize(
     risks: list[RiskResult],
     budget_per_phase: int = 6,
     phases: int = 4,
+    strategy: str = 'balanced',
+    latency_overhead: dict[str, float] | None = None,
+    blocked_channels: set[str] | None = None,
 ) -> MigrationPlan:
     """Compute optimal phased migration schedule with OR-Tools CP-SAT."""
+    if strategy not in STRATEGIES:
+        raise ValueError('Unknown migration strategy')
+    blocked_channels = blocked_channels or set()
+    channels = [c.model_copy(update={'client_capability': 'legacy_only'}) if c.id in blocked_channels else c for c in channels]
     risk_map = {r.channel_id: r for r in risks}
     channel_map = {c.id: c for c in channels}
 
@@ -116,15 +131,31 @@ def optimize(
             if dep_id not in channel_map:
                 continue
             model.Add(unmigrated[dep_id] <= unmigrated[ch.id])
-            model.Add(phase_expr[ch.id] >= phase_expr[dep_id])
+            model.Add(phase_expr[ch.id] >= phase_expr[dep_id] + 1).OnlyEnforceIf(unmigrated[ch.id].Not())
 
-    # Objective: minimize risk_scaled * effective_phase (prioritizes high-risk early)
-    objective_terms = []
-    for ch in channels:
-        r_score = risk_map[ch.id].risk_score if ch.id in risk_map else 10.0
-        risk_scaled = max(1, int(round(r_score * 10)))
-        objective_terms.append(risk_scaled * phase_expr[ch.id])
-    model.Minimize(sum(objective_terms))
+    # Normalize the scheduling terms to approximately 0..10000.
+    # Coverage dominates secondary preferences: never drop a feasible migration
+    # merely to improve effort smoothing or latency.
+    wr, we, wd, wl = STRATEGIES[strategy]
+    total_risk = max(1.0, sum(r.risk_score for r in risks))
+    blast = {c.id: max(1, round(100 * risk_map[c.id].blast_radius)) if c.id in risk_map else 1 for c in channels}
+    total_blast = max(1, sum(blast.values()))
+    peak_effort = model.NewIntVar(0, budget_per_phase, "peak_effort")
+    peak_blast = model.NewIntVar(0, total_blast, "peak_blast")
+    for p in phase_range:
+        model.Add(peak_effort >= sum(c.migration_effort * x[c.id, p] for c in channels))
+        model.Add(peak_blast >= sum(blast[c.id] * x[c.id, p] for c in channels))
+    risk_terms = [max(1, round(10000 * risk_map[c.id].risk_score / (total_risk * (phases + 1)))) * phase_expr[c.id]
+                  for c in channels if c.id in risk_map]
+    overhead = latency_overhead or {}
+    total_latency = max(1.0, sum(max(0.0, overhead.get(c.id, 0.0)) for c in channels))
+    latency_terms = [round(10000 * max(0.0, overhead.get(c.id, 0.0)) / total_latency) * (1 - unmigrated[c.id]) for c in channels]
+    secondary = (wr * sum(risk_terms)
+                 + we * round(10000 / max(1, budget_per_phase)) * peak_effort
+                 + wd * round(10000 / total_blast) * peak_blast
+                 + wl * sum(latency_terms))
+    coverage_penalty = 2_000_000 + 100 * len(channels) * (phases + 1)
+    model.Minimize(coverage_penalty * sum(unmigrated.values()) + secondary)
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = 10.0
@@ -147,7 +178,8 @@ def optimize(
     return MigrationPlan(
         steps=steps,
         unmigrated=unmigrated_list,
-        objective_value=round(solver.ObjectiveValue() / 10.0, 2),
+        objective_value=round(sum(risk_map[c.id].risk_score * solver.Value(phase_expr[c.id]) for c in channels if c.id in risk_map), 2),
+        strategy=strategy,
         solver_status=status_name,
     )
 

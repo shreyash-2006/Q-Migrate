@@ -66,7 +66,9 @@ export interface MigrationStep {
   effort: number;
 }
 
+export type MigrationStrategy = 'security' | 'balanced' | 'cost' | 'continuity';
 export interface MigrationPlan {
+  strategy?: MigrationStrategy | 'baseline';
   steps: MigrationStep[];
   unmigrated: string[];
   objective_value: number;
@@ -127,7 +129,32 @@ export interface CouncilResponse {
   accepted_risks: string[];
 }
 
+export interface PhaseResult {
+  phase: number;
+  attempted_channels: string[];
+  migrated_channels: string[];
+  committed_channels: string[];
+  effort: number;
+  all_succeeded: boolean;
+  rolled_back: boolean;
+  residual_risk: number;
+  handshake_success_rate: number;
+  quantum_safe_fraction: number;
+  handshakes: HandshakeResult[];
+}
+export interface InventoryInput { cbom: unknown; topology: unknown }
+export interface InventoryPreview extends GraphResponse {
+  blast: Record<string, BlastResponse>;
+  naive: MigrationPlan;
+  risks: RiskResult[];
+  plan: MigrationPlan;
+}
 export interface PipelineResponse {
+  strategy?: MigrationStrategy;
+  preflight?: HandshakeResult[];
+  inventory_source?: 'demo' | 'custom';
+  phase_rollout?: PhaseResult[];
+  recovery_plan?: MigrationPlan | null;
   executed_at_utc: string;
   z_years: number;
   budget_per_phase: number;
@@ -182,6 +209,10 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  previewInventory: (cbom: unknown, topology: unknown, z: number, budget: number, strategy: MigrationStrategy = 'balanced') =>
+    request<InventoryPreview>("/api/inventory/preview", {
+      method: "POST", body: JSON.stringify({ cbom, topology, z, budget, strategy, phases: 4 }),
+    }),
   getGraph: (z = 10) => request<GraphResponse>(`/api/graph?z=${z}`),
   getRisk: (z = 10) => request<RiskResult[]>(`/api/risk?z=${z}`),
   getBlast: (channelId: string) =>
@@ -196,9 +227,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ budget, phases, z }),
     }),
-  getOptimizeBaseline: (budget = 6, phases = 4, z = 10) =>
+  getOptimizeBaseline: (budget = 6, phases = 4, z = 10, strategy: MigrationStrategy = 'balanced') =>
     request<{ optimized: MigrationPlan; naive: MigrationPlan }>(
-      `/api/optimize/baseline?budget=${budget}&phases=${phases}&z=${z}`
+      `/api/optimize/baseline?budget=${budget}&phases=${phases}&z=${z}&strategy=${strategy}`
     ),
   runCouncil: (useFallback = false, z = 10) =>
     request<CouncilResponse>("/api/council/run", {
@@ -211,6 +242,9 @@ export const api = {
       body: JSON.stringify({ count, tamper_rate: tamperRate }),
     }),
   runPipeline: (params?: {
+    strategy?: MigrationStrategy;
+    cbom?: unknown;
+    topology?: unknown;
     z_years?: number;
     budget_per_phase?: number;
     phases?: number;

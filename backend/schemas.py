@@ -58,6 +58,7 @@ class MigrationPlan(BaseModel):
     unmigrated: list[str]
     objective_value: float
     solver_status: str
+    strategy: str = 'baseline'
 
 
 class HandshakeResult(BaseModel):

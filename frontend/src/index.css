@@ -1,5 +1,42 @@
 @import "tailwindcss";
 
-:root {
-  color-scheme: dark;
+@theme {
+  --color-slate-950: #f5f1e9;
+  --color-slate-900: #fffefa;
+  --color-slate-800: #e1d8ca;
+  --color-slate-700: #cfc3b1;
+  --color-slate-600: #b5a48e;
+  --color-slate-500: #83725f;
+  --color-slate-400: #766959;
+  --color-slate-300: #51483d;
+  --color-slate-200: #3a342c;
+  --color-slate-100: #29251f;
+  --color-cyan-950: #eee4d6;
+  --color-cyan-800: #b9a58a;
+  --color-cyan-600: #795b39;
+  --color-cyan-500: #99754e;
+  --color-cyan-400: #a88b69;
+  --color-cyan-300: #735436;
+  --color-cyan-200: #62452b;
+  --color-red-950: #fbeae6;
+  --color-red-900: #f5d6ce;
+  --color-red-800: #dba49a;
+  --color-red-700: #c9877b;
+  --color-red-400: #bd685a;
+  --color-red-300: #9a362b;
+  --color-red-200: #842e25;
+  --color-amber-950: #fff2d9;
+  --color-amber-800: #d9ba77;
+  --color-amber-700: #c6a35c;
+  --color-amber-300: #8a5917;
+  --color-amber-200: #74480e;
+  --color-emerald-950: #e7f1e7;
+  --color-emerald-700: #7da88c;
+  --color-emerald-400: #52805e;
+  --color-emerald-300: #27643e;
+  --color-emerald-200: #245538;
 }
+:root { color-scheme: light; }
+body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+button:not(:disabled) { cursor: pointer; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #99754e; outline-offset: 2px; }

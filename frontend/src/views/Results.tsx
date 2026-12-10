@@ -4,6 +4,7 @@ import {
   BarChart,
   CartesianGrid,
   Legend,
+  Line, LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -19,6 +20,7 @@ export default function ResultsView({ pipeline }: ResultsViewProps) {
   const [scenarioTab, setScenarioTab] = useState<
     "classical" | "naive_hybrid" | "optimized"
   >("optimized");
+  const [phaseIndex, setPhaseIndex] = useState(0);
   const [standaloneTx, setStandaloneTx] = useState<TxResult | null>(null);
   const [txLoading, setTxLoading] = useState(false);
 
@@ -36,14 +38,15 @@ export default function ResultsView({ pipeline }: ResultsViewProps) {
     return (
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center space-y-3">
         <p className="text-sm text-slate-300">
-          No full pipeline run cached yet. Click{" "}
-          <strong className="text-cyan-300">Run full pipeline</strong> in the header to
-          execute real OpenSSL 3.5+ handshakes and ML-DSA-65 banking transactions.
+          No results yet. Run the full pipeline.
         </p>
       </div>
     );
   }
 
+  const rollout = (pipeline.phase_rollout ?? []).filter(p => typeof p.residual_risk === "number");
+  const phase = rollout[Math.min(phaseIndex, Math.max(0, rollout.length - 1))];
+  const curve = [{phase: 0, risk: pipeline.scenarios.find(s => s.name === "classical")?.residual_risk ?? 0}, ...rollout.map(p => ({phase: p.phase, risk: p.residual_risk}))];
   const activeScenario = pipeline.scenarios.find((s) => s.name === scenarioTab);
   const handshakes = pipeline.handshakes[scenarioTab] ?? [];
   const txToShow = standaloneTx ?? activeScenario?.tx ?? null;
@@ -51,12 +54,35 @@ export default function ResultsView({ pipeline }: ResultsViewProps) {
   const chartData = pipeline.scenarios.map((s) => ({
     scenario: s.name,
     "Handshake Success %": Number((s.handshake_success_rate * 100).toFixed(1)),
-    "Quantum-Safe %": Number((s.quantum_safe_fraction * 100).toFixed(1)),
+    "Risk-weighted PQ %": Number((s.quantum_safe_fraction * 100).toFixed(1)),
     "Residual Risk": Number(s.residual_risk.toFixed(1)),
   }));
 
   return (
     <div className="space-y-4">
+      {pipeline.preflight && <section className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
+        <h3 className="font-semibold text-slate-100">Sandbox preflight - {{balanced: "Balanced", security: "Security first", cost: "Effort smoothing", continuity: "Business continuity"}[pipeline.strategy ?? "balanced"]}</h3>
+        
+        <div className="flex flex-wrap gap-2">{pipeline.preflight.map(h => {
+          const eligible = h.success && !!h.negotiated_group?.toUpperCase().includes("MLKEM");
+          return <span key={h.channel_id} className={eligible ? "text-xs text-emerald-300" : "text-xs text-amber-300"}>{h.channel_id}: {eligible ? "eligible" : "excluded"}</span>;
+        })}</div>
+      </section>}
+      {phase && <section className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+        <h3 className="font-semibold text-slate-100">Validated migration rollout</h3>
+        <div className="flex flex-wrap gap-2">
+          {rollout.map((p,i) => <button key={p.phase} onClick={() => setPhaseIndex(i)} className={`px-3 py-1 rounded text-xs border ${i === phaseIndex ? "border-cyan-400 text-cyan-300" : "border-slate-700"}`}>Phase {p.phase}</button>)}
+        </div>
+        <p className={phase.rolled_back ? "text-red-300" : "text-emerald-300"}>{phase.rolled_back ? "Rolled back - rollout stopped" : "Validated and committed"}</p>
+        <p className="text-xs">Attempted: {phase.attempted_channels.join(", ")} | Effort: {phase.effort}/{pipeline.budget_per_phase}</p>
+        <p className="text-xs">Committed: {phase.committed_channels.join(", ") || "None"} | Residual risk: {phase.residual_risk} | Handshake success: {(phase.handshake_success_rate*100).toFixed(0)}%</p>
+        <div className="flex flex-wrap gap-2">{pipeline.risks.map(r => <span key={r.channel_id} className={`text-xs px-2 py-1 rounded ${phase.committed_channels.includes(r.channel_id) ? "bg-emerald-950 text-emerald-300" : "bg-slate-800 text-slate-300"}`}>{r.channel_id}</span>)}</div>
+        {pipeline.recovery_plan && <div className="text-xs text-amber-300 border border-amber-800 p-2 rounded">
+          Recovery proposal (requires review; not executed): {pipeline.recovery_plan.steps.map(s => `Phase ${s.phase}: ${s.channel_ids.join(", ")}`).join(" | ") || "No eligible phases"}
+        </div>}
+        <div className="h-56"><ResponsiveContainer width="100%" height="100%"><LineChart data={curve}><CartesianGrid strokeDasharray="3 3" stroke="#cfc3b1"/><XAxis dataKey="phase" stroke="#766959"/><YAxis stroke="#766959"/><Tooltip/><Line type="monotone" dataKey="risk" name="Residual risk" stroke="#795b39" strokeWidth={3}/></LineChart></ResponsiveContainer></div>
+      </section>}
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {pipeline.scenarios.map((s) => (
           <div
@@ -64,7 +90,7 @@ export default function ResultsView({ pipeline }: ResultsViewProps) {
             className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2"
           >
             <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold uppercase tracking-wide text-white">
+              <span className="text-sm font-semibold uppercase tracking-wide text-slate-100">
                 {s.name.replace("_", " ")}
               </span>
               <span
@@ -76,18 +102,18 @@ export default function ResultsView({ pipeline }: ResultsViewProps) {
                     : "bg-slate-700 text-slate-200"
                 }`}
               >
-                {s.downtime_events} downtime
+                {s.downtime_events} failed handshakes
               </span>
             </div>
             <div className="grid grid-cols-3 gap-2 text-xs pt-1">
               <div>
                 <div className="text-slate-400">Success</div>
-                <div className="text-base font-bold text-white">
+                <div className="text-base font-bold text-slate-100">
                   {(s.handshake_success_rate * 100).toFixed(0)}%
                 </div>
               </div>
               <div>
-                <div className="text-slate-400">PQ Share</div>
+                <div className="text-slate-400">Risk-weighted PQ share</div>
                 <div className="text-base font-bold text-cyan-300">
                   {(s.quantum_safe_fraction * 100).toFixed(1)}%
                 </div>
@@ -105,26 +131,26 @@ export default function ResultsView({ pipeline }: ResultsViewProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-4">
-          <h3 className="text-sm font-semibold text-white mb-2">
-            Three-Scenario Comparison (Measured Sandbox + Risk Weighting)
+          <h3 className="text-sm font-semibold text-slate-100 mb-2">
+            Migration comparison
           </h3>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="scenario" stroke="#94a3b8" fontSize={12} />
-                <YAxis stroke="#94a3b8" fontSize={12} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#e1d8ca" />
+                <XAxis dataKey="scenario" stroke="#766959" fontSize={12} />
+                <YAxis stroke="#766959" fontSize={12} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#0f172a",
-                    borderColor: "#334155",
+                    backgroundColor: "#fffefa",
+                    borderColor: "#cfc3b1",
                     fontSize: 12,
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="Handshake Success %" fill="#38bdf8" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Quantum-Safe %" fill="#10b981" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Residual Risk" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Handshake Success %" fill="#9b7955" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Risk-weighted PQ %" fill="#52805e" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Residual Risk" fill="#c09550" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -132,7 +158,7 @@ export default function ResultsView({ pipeline }: ResultsViewProps) {
 
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-white">
+            <h3 className="text-sm font-semibold text-slate-100">
               ML-DSA-65 Ledger Simulation
             </h3>
             <button
@@ -166,24 +192,18 @@ export default function ResultsView({ pipeline }: ResultsViewProps) {
               </div>
               <div className="bg-slate-950 p-2.5 rounded border border-slate-800">
                 <div className="text-slate-400">Ledger Balanced</div>
-                <div className="text-base font-bold text-white">
+                <div className="text-base font-bold text-slate-100">
                   {txToShow.ledger_balanced ? "TRUE" : "FALSE"}
                 </div>
               </div>
             </div>
           )}
-
-          <p className="text-[11px] text-slate-400 leading-relaxed">
-            Honest note: Hybrid X25519MLKEM768 keys/ciphertexts are larger (~1.1 KB public
-            key / ciphertext) than classical X25519 (32 bytes); measured p50/p95 latencies
-            reflect local OpenSSL 3.5+ execution.
-          </p>
         </div>
       </div>
 
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 className="text-sm font-semibold text-white">
+          <h3 className="text-sm font-semibold text-slate-100">
             TLS Handshake Verification Table
           </h3>
           <div className="flex gap-2 text-xs">
@@ -236,7 +256,7 @@ export default function ResultsView({ pipeline }: ResultsViewProps) {
                       {h.success ? "PASS" : "FAIL"}
                     </span>
                   </td>
-                  <td className="py-2 pr-3 font-mono text-white">
+                  <td className="py-2 pr-3 font-mono text-slate-100">
                     {h.negotiated_group ?? "-"}
                   </td>
                   <td className="py-2 pr-3">

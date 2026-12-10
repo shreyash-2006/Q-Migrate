@@ -193,13 +193,13 @@ def validate_plan(plan: MigrationPlan, channels: list[Channel]) -> list[RuleViol
                             ),
                         )
                     )
-            elif phase < dep_phase:
+            elif phase <= dep_phase:
                 violations.append(
                     RuleViolation(
                         channel_id=cid,
                         rule_id="R4",
                         message=(
-                            f"Channel {cid} scheduled in phase {phase} before "
+                            f"Channel {cid} scheduled in phase {phase} before or in the same phase as "
                             f"prerequisite {dep_id} (phase {dep_phase})."
                         ),
                     )

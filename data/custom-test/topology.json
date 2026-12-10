@@ -1,0 +1,55 @@
+{
+  "services": [
+    {
+      "id": "test_app",
+      "name": "Retail Banking App",
+      "criticality": 7,
+      "real_container": false
+    },
+    {
+      "id": "test_api",
+      "name": "API Gateway",
+      "criticality": 9,
+      "real_container": false
+    },
+    {
+      "id": "test_ledger",
+      "name": "Ledger Database",
+      "criticality": 10,
+      "real_container": false
+    },
+    {
+      "id": "test_auth",
+      "name": "Identity Service",
+      "criticality": 9,
+      "real_container": false
+    },
+    {
+      "id": "test_archive",
+      "name": "Records Archive",
+      "criticality": 8,
+      "real_container": false
+    },
+    {
+      "id": "test_partner",
+      "name": "Legacy Settlement Partner",
+      "criticality": 8,
+      "real_container": false
+    },
+    {
+      "id": "test_alert",
+      "name": "Alerts Service",
+      "criticality": 3,
+      "real_container": false
+    }
+  ],
+  "prerequisites": {
+    "ct01": [
+      "ct02",
+      "ct03"
+    ],
+    "ct02": [
+      "ct04"
+    ]
+  }
+}
