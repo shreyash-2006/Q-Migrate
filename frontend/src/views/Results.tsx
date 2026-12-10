@@ -61,7 +61,7 @@ export default function ResultsView({ pipeline }: ResultsViewProps) {
   return (
     <div className="space-y-4">
       {pipeline.preflight && <section className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-2">
-        <h3 className="font-semibold text-slate-100">Sandbox preflight · {pipeline.strategy}</h3>
+        <h3 className="font-semibold text-slate-100">Sandbox preflight - {{balanced: "Balanced", security: "Security first", cost: "Effort smoothing", continuity: "Business continuity"}[pipeline.strategy ?? "balanced"]}</h3>
         
         <div className="flex flex-wrap gap-2">{pipeline.preflight.map(h => {
           const eligible = h.success && !!h.negotiated_group?.toUpperCase().includes("MLKEM");

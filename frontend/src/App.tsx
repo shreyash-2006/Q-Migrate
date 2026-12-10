@@ -141,11 +141,6 @@ export default function App() {
         {statusMsg && (
           <div className="px-4 py-2.5 rounded-lg bg-cyan-950/50 border border-cyan-800/70 text-xs text-cyan-200 flex items-center justify-between">
             <span>{statusMsg}</span>
-            {pipeline && !running && (
-              <span className="font-mono text-[11px] text-cyan-300">
-                Last run: {new Date(pipeline.executed_at_utc).toLocaleTimeString()}
-              </span>
-            )}
           </div>
         )}
 
