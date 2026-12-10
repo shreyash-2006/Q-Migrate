@@ -1,0 +1,25 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "frontend": {
+      "root": "frontend",
+      "rewrites": [
+        { "source": "/(.*)", "destination": "/index.html" }
+      ]
+    },
+    "backend": {
+      "root": ".",
+      "entrypoint": "backend/main.py",
+      "functions": {
+        "backend/main.py": {
+          "maxDuration": 300,
+          "excludeFiles": "{frontend/**,sandbox/certs/**,Q-MIGRATE_Presentation.pptx,backend/tests/**,.git/**}"
+        }
+      }
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "backend" } },
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
+  ]
+}

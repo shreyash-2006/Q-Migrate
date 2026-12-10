@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
@@ -28,6 +29,7 @@ from backend.schemas import (
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 LAST_RUN_PATH = ROOT_DIR / "data" / "results" / "last_run.json"
+TMP_LAST_RUN_PATH = Path(tempfile.gettempdir()) / "qmigrate_last_run.json"
 
 
 def _percentile(values: list[float], p: float) -> float:
@@ -306,8 +308,12 @@ def run_pipeline(
     }
 
     if save_cache:
-        LAST_RUN_PATH.parent.mkdir(parents=True, exist_ok=True)
-        LAST_RUN_PATH.write_text(json.dumps(output, indent=2), encoding="utf-8")
+        serialized = json.dumps(output, indent=2)
+        try:
+            LAST_RUN_PATH.parent.mkdir(parents=True, exist_ok=True)
+            LAST_RUN_PATH.write_text(serialized, encoding="utf-8")
+        except OSError:
+            TMP_LAST_RUN_PATH.write_text(serialized, encoding="utf-8")
 
     return output
 

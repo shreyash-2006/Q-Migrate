@@ -16,7 +16,7 @@ from backend.engine.graph import blast_radius_details, build_graph
 from backend.engine.optimizer import naive_plan, optimize
 from backend.engine.risk import score_channels
 from backend.engine.rules import validate_policies
-from backend.orchestrator import LAST_RUN_PATH, run_pipeline
+from backend.orchestrator import LAST_RUN_PATH, TMP_LAST_RUN_PATH, run_pipeline
 from backend.sandbox.txgen import run_transactions
 from backend.schemas import (
     MigrationPlan,
@@ -235,12 +235,15 @@ def post_pipeline_run(body: Optional[PipelineRunRequest] = None) -> dict:
 
 @app.get("/api/pipeline/last")
 def get_pipeline_last() -> dict:
-    if not LAST_RUN_PATH.exists():
+    cache_path = (
+        TMP_LAST_RUN_PATH if TMP_LAST_RUN_PATH.exists() else LAST_RUN_PATH
+    )
+    if not cache_path.exists():
         raise HTTPException(
             status_code=404,
             detail="No cached pipeline run found yet. POST /api/pipeline/run first.",
         )
-    return json.loads(LAST_RUN_PATH.read_text(encoding="utf-8"))
+    return json.loads(cache_path.read_text(encoding="utf-8"))
 
 
 @app.post("/api/diff")

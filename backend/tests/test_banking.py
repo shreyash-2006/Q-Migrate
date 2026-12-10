@@ -92,7 +92,7 @@ def test_txgen_commits_valid_rejects_tampered_and_respects_failed_tls() -> None:
         count=24, tamper_rate=0.0, seed=7, channel_handshakes=handshakes
     )
     assert res_fail.total == 24
-    # ch_07 is 1 of 6 banking channels -> 4 transactions fail connection
-    assert res_fail.failed_connection == 4
-    assert res_fail.committed == 20
+    # 2 channels in `handshakes` (ch_03 passes, ch_07 fails) -> 12 transactions fail connection
+    assert res_fail.failed_connection == 12
+    assert res_fail.committed == 12
     assert res_fail.ledger_balanced is True
