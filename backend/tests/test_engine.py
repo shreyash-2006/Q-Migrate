@@ -221,7 +221,7 @@ def test_optimizer_produces_feasible_plan_and_naive_breaks_rules() -> None:
     phase_of = {
         cid: step.phase for step in plan.steps for cid in step.channel_ids
     }
-    assert phase_of["ch_08"] <= phase_of["ch_04"] <= phase_of["ch_03"] <= phase_of["ch_10"]
+    assert phase_of["ch_08"] < phase_of["ch_04"] < phase_of["ch_03"] < phase_of["ch_10"]
 
     naive = naive_plan(channels)
     naive_violations = validate_plan(naive, channels)
@@ -243,3 +243,13 @@ def test_graph_diff_colors_and_counts() -> None:
     assert diff["summary"]["hybrid_channels"] == 9
     assert diff["summary"]["exception_channels"] == 1
     assert diff["summary"]["classical_channels"] == 0
+
+
+def test_strategy_and_preflight_constraints():
+    services, channels = load_cbom()
+    risks = score_channels(channels, services, build_graph(services, channels))
+    for strategy in ("security", "balanced", "cost", "continuity"):
+        plan = optimize(channels, risks, strategy=strategy, blocked_channels={"ch_08"})
+        assert not validate_plan(plan, channels)
+        assert {"ch_08", "ch_04", "ch_03", "ch_10"}.issubset(plan.unmigrated)
+        assert all(step.effort <= 6 for step in plan.steps)

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { ShieldCheck, Play, Loader2 } from "lucide-react";
-import { api, PipelineResponse } from "./api";
+import { api, PipelineResponse, InventoryInput, InventoryPreview, MigrationStrategy } from "./api";
 import GraphView from "./views/Graph";
+import InventoryUpload from "./views/InventoryUpload";
 import RiskView from "./views/Risk";
 import CouncilView from "./views/Council";
 import ResultsView from "./views/Results";
@@ -11,7 +12,12 @@ type TabId = "graph" | "risk" | "council" | "results";
 export default function App() {
   const [tab, setTab] = useState<TabId>("graph");
   const [zYears, setZYears] = useState<number>(10);
+  const [strategy, setStrategy] = useState<MigrationStrategy>('balanced');
+  const [budget, setBudget] = useState(6);
   const [pipeline, setPipeline] = useState<PipelineResponse | null>(null);
+  const [inventory, setInventory] = useState<InventoryInput | null>(null);
+  const [preview, setPreview] = useState<InventoryPreview | null>(null);
+  const [importing, setImporting] = useState(false);
   const [running, setRunning] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -25,23 +31,49 @@ export default function App() {
       });
   }, []);
 
+  // Commit settings and their preview together so the displayed plan never
+  // belongs to another inventory or parameter set.
+  const updateSettings = async (nextZ: number, nextBudget: number, nextStrategy: MigrationStrategy = strategy) => {
+    if (running || importing) return;
+    if (nextZ === zYears && nextBudget === budget && nextStrategy === strategy) return;
+    setError(null);
+    if (inventory) {
+      setImporting(true);
+      try {
+        const nextPreview = await api.previewInventory(inventory.cbom, inventory.topology, nextZ, nextBudget, nextStrategy);
+        setPreview(nextPreview);
+      } catch (err) {
+        setError(String(err));
+        return;
+      } finally {
+        setImporting(false);
+      }
+    }
+    setZYears(nextZ);
+    setBudget(nextBudget);
+    setStrategy(nextStrategy);
+    setPipeline(null);
+    setStatusMsg(null);
+  };
+
   const handleRunPipeline = async () => {
     setRunning(true);
     setError(null);
     setStatusMsg(
-      "Running Classical, Naive Hybrid, AI Council, CP-SAT Optimizer, and Optimized PQC Sandbox..."
+      "Running migration pipeline..."
     );
     try {
       const res = await api.runPipeline({
+        ...(inventory ?? {}),
+        strategy,
         z_years: zYears,
-        budget_per_phase: 6,
+        budget_per_phase: budget,
         phases: 4,
         tx_count: 200,
         tamper_rate: 0.05,
       });
       setPipeline(res);
-      setStatusMsg("Pipeline complete. All 3 scenarios measured and cached.");
-      setTab("results");
+      setStatusMsg("Pipeline complete.");
     } catch (err) {
       setError(String(err));
       setStatusMsg(null);
@@ -59,12 +91,9 @@ export default function App() {
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-base font-bold tracking-tight text-white">
+              <h1 className="text-lg font-bold tracking-tight text-slate-100">
                 Q-MIGRATE
               </h1>
-              <p className="text-xs text-slate-400">
-                PQC Risk Intelligence, AI Council & OpenSSL 3.5+ Sandbox
-              </p>
             </div>
           </div>
 
@@ -80,11 +109,11 @@ export default function App() {
               ).map(([id, label]) => (
                 <button
                   key={id}
-                  onClick={() => setTab(id)}
+                  disabled={importing} onClick={() => setTab(id)}
                   className={`px-3 py-1.5 rounded-md font-medium transition ${
                     tab === id
                       ? "bg-cyan-600 text-white"
-                      : "text-slate-300 hover:text-white"
+                      : "text-slate-300 hover:text-slate-100"
                   }`}
                 >
                   {label}
@@ -94,8 +123,8 @@ export default function App() {
 
             <button
               onClick={handleRunPipeline}
-              disabled={running}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-xs font-semibold text-white shadow"
+              disabled={running || importing}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-60 text-xs font-semibold text-white shadow"
             >
               {running ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -112,7 +141,7 @@ export default function App() {
         {statusMsg && (
           <div className="px-4 py-2.5 rounded-lg bg-cyan-950/50 border border-cyan-800/70 text-xs text-cyan-200 flex items-center justify-between">
             <span>{statusMsg}</span>
-            {pipeline && (
+            {pipeline && !running && (
               <span className="font-mono text-[11px] text-cyan-300">
                 Last run: {new Date(pipeline.executed_at_utc).toLocaleTimeString()}
               </span>
@@ -126,9 +155,17 @@ export default function App() {
           </div>
         )}
 
-        {tab === "graph" && <GraphView zYears={zYears} pipeline={pipeline} />}
-        {tab === "risk" && <RiskView zYears={zYears} onChangeZ={setZYears} />}
-        {tab === "council" && <CouncilView zYears={zYears} pipeline={pipeline} />}
+        <div className="flex items-center justify-between text-xs text-cyan-300"><span>Active inventory: {inventory ? "Custom" : "Demo"}</span>{inventory && <button disabled={running || importing} onClick={() => {setInventory(null); setPreview(null); setPipeline(null); setStatusMsg(null);}}>Use demo inventory</button>}</div>
+        <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center gap-3 text-xs">
+          <label htmlFor="strategy" className="font-semibold text-slate-100">Migration strategy</label>
+          <select id="strategy" value={strategy} disabled={running || importing} className="bg-slate-950 border border-slate-700 rounded p-2" onChange={e => void updateSettings(zYears, budget, e.target.value as MigrationStrategy)}>
+            <option value="balanced">Balanced</option><option value="security">Security first</option><option value="cost">Effort smoothing</option><option value="continuity">Business continuity</option>
+          </select>
+        </div>
+        {tab === "graph" && <InventoryUpload strategy={strategy} preview={preview} zYears={zYears} budget={budget} onImport={(input, data) => {setInventory(input); setPreview(data); setPipeline(null); setStatusMsg(null);}} running={running} setImportBusy={setImporting} />}
+        {tab === "graph" && <GraphView zYears={zYears} pipeline={pipeline} preview={preview} />}
+        {tab === "risk" && <RiskView pipeline={pipeline} strategy={strategy} zYears={zYears} onApplySettings={(z, b) => updateSettings(z, b)} budget={budget} preview={preview} running={running || importing} />}
+        {tab === "council" && <CouncilView zYears={zYears} pipeline={pipeline} custom={!!inventory} />}
         {tab === "results" && <ResultsView pipeline={pipeline} />}
       </main>
     </div>

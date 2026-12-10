@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { api, CouncilResponse, PipelineResponse } from "../api";
 
 interface CouncilViewProps {
+  custom: boolean;
   zYears: number;
   pipeline: PipelineResponse | null;
 }
 
-export default function CouncilView({ zYears, pipeline }: CouncilViewProps) {
+export default function CouncilView({ zYears, pipeline, custom }: CouncilViewProps) {
   const [council, setCouncil] = useState<CouncilResponse | null>(
     pipeline?.council ?? null
   );
@@ -37,18 +38,15 @@ export default function CouncilView({ zYears, pipeline }: CouncilViewProps) {
     <div className="space-y-4">
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-white">
-            Advisory AI Council (Proposer → Reviewer → Adjudicator)
+          <h2 className="text-lg font-semibold text-slate-100">
+            AI Council
           </h2>
-          <p className="text-xs text-slate-400">
-            LLM proposals are validated against deterministic compatibility rules (R1-R5).
-          </p>
         </div>
 
         <div className="flex items-center gap-3">
           {council?.used_fallback && (
             <span className="px-2.5 py-1 rounded bg-amber-500/15 border border-amber-700/60 text-xs text-amber-300">
-              Cached Fallback Active
+              Deterministic Fallback Active
             </span>
           )}
           <label className="flex items-center gap-1.5 text-xs text-slate-300">
@@ -62,10 +60,10 @@ export default function CouncilView({ zYears, pipeline }: CouncilViewProps) {
           </label>
           <button
             onClick={handleRunCouncil}
-            disabled={loading}
+            disabled={loading || custom}
             className="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-xs font-semibold text-white"
           >
-            {loading ? "Running Council..." : "Run council"}
+            {custom ? 'Use full pipeline for custom inventory' : loading ? 'Running Council...' : 'Run council'}
           </button>
         </div>
       </div>
@@ -96,7 +94,7 @@ export default function CouncilView({ zYears, pipeline }: CouncilViewProps) {
 
       {!council ? (
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-sm text-slate-400">
-          Click <strong>Run council</strong> or <strong>Run full pipeline</strong> to deliberate migration policies.
+          No council results yet.
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -113,7 +111,7 @@ export default function CouncilView({ zYears, pipeline }: CouncilViewProps) {
                   className="bg-slate-950 border border-slate-800 rounded p-2 text-xs"
                 >
                   <div className="flex justify-between font-mono">
-                    <span className="text-white">{p.channel_id}</span>
+                    <span className="text-slate-100">{p.channel_id}</span>
                     <span className="text-cyan-300">{p.mode}</span>
                   </div>
                   <div className="text-slate-400 truncate">{p.groups}</div>
@@ -130,13 +128,14 @@ export default function CouncilView({ zYears, pipeline }: CouncilViewProps) {
             </p>
             <div className="space-y-2">
               <div className="text-xs font-semibold text-slate-400">Objections</div>
+              {council.review.objections.length === 0 && <p className="text-xs text-slate-400">No objections reported.</p>}
               {council.review.objections.map((obj, idx) => (
                 <div
                   key={idx}
                   className="bg-slate-950 border border-slate-800 rounded p-2.5 text-xs space-y-1"
                 >
                   <div className="flex justify-between">
-                    <span className="font-mono text-white">{obj.channel_id}</span>
+                    <span className="font-mono text-slate-100">{obj.channel_id}</span>
                     <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 uppercase text-[10px]">
                       {obj.severity}
                     </span>
@@ -149,6 +148,7 @@ export default function CouncilView({ zYears, pipeline }: CouncilViewProps) {
               <div className="text-xs font-semibold text-slate-400">
                 Suggested Changes
               </div>
+              {council.review.suggested_changes.length === 0 && <p className="text-xs text-slate-400">No policy changes recommended.</p>}
               {council.review.suggested_changes.map((chg, idx) => (
                 <div
                   key={idx}
@@ -189,7 +189,7 @@ export default function CouncilView({ zYears, pipeline }: CouncilViewProps) {
                     className="bg-slate-950 border border-slate-800 rounded p-2.5 text-xs space-y-1"
                   >
                     <div className="flex justify-between items-center">
-                      <span className="font-mono text-white font-semibold">
+                      <span className="font-mono text-slate-100 font-semibold">
                         {p.channel_id}
                       </span>
                       <div className="flex items-center gap-1.5">

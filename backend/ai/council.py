@@ -302,6 +302,32 @@ def run_council(
         llm_caller=llm_caller,
     )
 
+    if (fb_prop or fb_rev or fb_adj) and graph_summary.get('custom_inventory'):
+        defaults = deterministic_default_policies(graph_summary)
+        proposal = ProposalOutput(reasoning='Inventory-specific deterministic compatibility fallback.', policies=defaults)
+        objections = []
+        changes = []
+        failed_ids = {h.channel_id if isinstance(h, HandshakeResult) else h["channel_id"] for h in failing_handshakes}
+        for channel in graph_summary["channels"]:
+            cid = channel["id"]
+            if channel["client_capability"] == "legacy_only":
+                evidence = "Naive handshake failed; " if cid in failed_ids else ""
+                objections.append(ReviewObjection(channel_id=cid, severity="warning",
+                    issue=evidence + "Declared legacy client cannot negotiate hybrid key exchange; classical exposure remains."))
+                changes.append(SuggestedChange(channel_id=cid, recommended_mode="exception",
+                    recommended_groups="X25519", reason="Retain compatibility exception and arrange partner upgrade; reassess residual quantum risk."))
+            elif cid in failed_ids:
+                objections.append(ReviewObjection(channel_id=cid, severity="blocker",
+                    issue="Naive handshake failed despite declared hybrid capability; investigate before rollout."))
+                changes.append(SuggestedChange(channel_id=cid, recommended_mode="hybrid_preferred",
+                    recommended_groups="X25519MLKEM768:X25519", reason="Test hybrid-preferred negotiation in the sandbox before committing migration."))
+            if channel.get("prerequisites"):
+                deps = ", ".join(channel["prerequisites"])
+                objections.append(ReviewObjection(channel_id=cid, severity="info",
+                    issue=f"Migration depends on {deps}; enforce prerequisite ordering."))
+        review = ReviewOutput(summary="Deterministic review of declared compatibility, naive handshake failures and migration prerequisites.",
+                              objections=objections, suggested_changes=changes)
+        adjudication = AdjudicationOutput(rationale='Deterministic fallback based on active inventory, not live LLM output.', policies=defaults, accepted_risks=[p.channel_id for p in defaults if p.mode == 'exception'])
     final_policies = adjudication.policies
     violations: list[RuleViolation] = []
     if validator is not None:

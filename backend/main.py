@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import json
-from typing import Optional
+from typing import Optional, Literal
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from backend.ai.council import run_council
-from backend.engine.cbom import load_cbom
+from backend.engine.cbom import load_cbom, parse_cbom
 from backend.engine.diff import graph_diff
 from backend.engine.graph import blast_radius_details, build_graph
 from backend.engine.optimizer import naive_plan, optimize
@@ -42,6 +42,7 @@ app.add_middleware(
 
 
 class OptimizeRequest(BaseModel):
+    strategy: Literal['security', 'balanced', 'cost', 'continuity'] = 'balanced'
     budget: int = Field(default=6, ge=1, le=50)
     phases: int = Field(default=4, ge=1, le=10)
     z: float = Field(default=10.0, ge=1.0, le=30.0)
@@ -58,12 +59,37 @@ class CouncilRunRequest(BaseModel):
 
 
 class PipelineRunRequest(BaseModel):
+    strategy: Literal['security', 'balanced', 'cost', 'continuity'] = 'balanced'
+    cbom: Optional[dict] = None
+    topology: Optional[dict] = None
     z_years: float = Field(default=10.0, ge=1.0, le=30.0)
     budget_per_phase: int = Field(default=6, ge=1, le=50)
     phases: int = Field(default=4, ge=1, le=10)
     tx_count: int = Field(default=200, ge=1, le=2000)
     tamper_rate: float = Field(default=0.05, ge=0.0, le=1.0)
     use_ai_fallback: bool = False
+
+
+# Custom datasets are scoped to planning previews, never silently replace the demo.
+class InventoryRequest(OptimizeRequest):
+    cbom: dict
+    topology: dict
+
+
+@app.post("/api/inventory/preview")
+def preview_inventory(body: InventoryRequest) -> dict:
+    try:
+        services, channels = parse_cbom(body.cbom, body.topology)
+        graph = build_graph(services, channels)
+        risks = score_channels(channels, services, graph, z_years=body.z)
+        plan = optimize(channels, risks, budget_per_phase=body.budget, phases=body.phases, strategy=body.strategy)
+    except (ValueError, TypeError, KeyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"nodes": [s.model_dump() for s in services],
+            "edges": [{**c.model_dump(), "risk": r.model_dump(), "current_algorithm": f"{c.key_exchange} + {c.signature}"} for c in channels for r in risks if r.channel_id == c.id],
+            "blast": {c.id: {"channel_id": c.id, "affected_services": blast_radius_details(graph, c.id)[0], "score": blast_radius_details(graph, c.id)[1]} for c in channels},
+            "naive": naive_plan(channels).model_dump(),
+            "risks": [r.model_dump() for r in risks], "plan": plan.model_dump()}
 
 
 @app.get("/api/health")
@@ -133,11 +159,13 @@ def post_optimize(body: OptimizeRequest) -> MigrationPlan:
         risks,
         budget_per_phase=body.budget,
         phases=body.phases,
+        strategy=body.strategy,
     )
 
 
 @app.get("/api/optimize/baseline")
 def get_optimize_baseline(
+    strategy: Literal['security', 'balanced', 'cost', 'continuity'] = 'balanced',
     budget: int = Query(default=6, ge=1, le=50),
     phases: int = Query(default=4, ge=1, le=10),
     z: float = Query(default=10.0, ge=1.0, le=30.0),
@@ -145,7 +173,7 @@ def get_optimize_baseline(
     services, channels = load_cbom()
     graph = build_graph(services, channels)
     risks = score_channels(channels, services, graph, z_years=z)
-    opt = optimize(channels, risks, budget_per_phase=budget, phases=phases)
+    opt = optimize(channels, risks, budget_per_phase=budget, phases=phases, strategy=strategy)
     naive = naive_plan(channels)
     return {"optimized": opt.model_dump(), "naive": naive.model_dump()}
 
@@ -187,7 +215,15 @@ def post_council_run(body: Optional[CouncilRunRequest] = None) -> dict:
 @app.post("/api/pipeline/run")
 def post_pipeline_run(body: Optional[PipelineRunRequest] = None) -> dict:
     req = body or PipelineRunRequest()
+    if (req.cbom is None) != (req.topology is None):
+        raise HTTPException(422, 'Both CBOM and topology are required')
+    try:
+        inventory = parse_cbom(req.cbom, req.topology) if req.cbom is not None else None
+    except (ValueError, TypeError, KeyError) as exc:
+        raise HTTPException(422, str(exc)) from exc
     return run_pipeline(
+        inventory=inventory,
+        strategy=req.strategy,
         z_years=req.z_years,
         budget_per_phase=req.budget_per_phase,
         phases=req.phases,

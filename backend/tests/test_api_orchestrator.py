@@ -99,3 +99,77 @@ def test_full_pipeline_end_to_end() -> None:
     r_last = client.get("/api/pipeline/last")
     assert r_last.status_code == 200
     assert len(r_last.json()["scenarios"]) == 3
+
+def test_schedule_controls_execution(monkeypatch):
+    from backend import orchestrator as o
+    from backend.schemas import HandshakeResult, TxResult
+
+    def handshake(**kwargs):
+        group = kwargs["client_groups"].split(":")[0]
+        success = group in kwargs["server_groups"].split(":")
+        return HandshakeResult(channel_id=kwargs["channel_id"], client_groups=kwargs["client_groups"], server_groups=kwargs["server_groups"], success=success, negotiated_group=group if success else None)
+
+    monkeypatch.setattr(o, "run_handshake", handshake)
+    monkeypatch.setattr(o, "run_transactions", lambda **kw: TxResult(total=0, committed=0, rejected_bad_signature=0, failed_connection=0, ledger_balanced=True, avg_latency_ms=0))
+    res = o.run_pipeline(use_ai_fallback=True, save_cache=False)
+    scheduled = {cid for step in res["plan"]["steps"] for cid in step["channel_ids"]}
+    hybrid = {h["channel_id"] for h in res["handshakes"]["optimized"] if "MLKEM" in (h["negotiated_group"] or "")}
+    assert hybrid == scheduled
+    assert not hybrid.intersection(res["plan"]["unmigrated"])
+    curve = [res["scenarios"][0]["residual_risk"]] + [p["residual_risk"] for p in res["phase_rollout"]]
+    assert curve == sorted(curve, reverse=True)
+    preflight_seen = set()
+    def fail_candidate(**kwargs):
+        result = handshake(**kwargs)
+        if kwargs["server_groups"] == "X25519MLKEM768:X25519" and kwargs["channel_id"] in preflight_seen:
+            result.success = False
+            result.negotiated_group = None
+        if kwargs["server_groups"] == "X25519MLKEM768:X25519":
+            preflight_seen.add(kwargs["channel_id"])
+        return result
+    monkeypatch.setattr(o, "run_handshake", fail_candidate)
+    failed = o.run_pipeline(use_ai_fallback=True, save_cache=False)
+    assert len(failed["phase_rollout"]) == 1
+    assert failed["phase_rollout"][0]["rolled_back"]
+    assert not failed["phase_rollout"][0]["committed_channels"]
+    assert failed["scenarios"][2]["residual_risk"] == failed["scenarios"][0]["residual_risk"]
+
+
+def test_custom_inventory_preview():
+    import json
+    from backend.engine.cbom import DEFAULT_CBOM_PATH, DEFAULT_TOPOLOGY_PATH
+    body = {"cbom": json.loads(DEFAULT_CBOM_PATH.read_text()), "topology": json.loads(DEFAULT_TOPOLOGY_PATH.read_text())}
+    response = client.post("/api/inventory/preview", json=body)
+    assert response.status_code == 200
+    assert len(response.json()["risks"]) == 10
+    body["cbom"]["components"][0]["source"] = "unknown-service"
+    assert client.post("/api/inventory/preview", json=body).status_code == 422
+
+
+def test_custom_pipeline_uses_uploaded_ids(monkeypatch):
+    import json
+    from backend import orchestrator as o
+    from backend.engine.cbom import DEFAULT_CBOM_PATH, DEFAULT_TOPOLOGY_PATH
+    from backend.schemas import HandshakeResult, TxResult
+    cbom = json.loads(DEFAULT_CBOM_PATH.read_text())
+    topo = json.loads(DEFAULT_TOPOLOGY_PATH.read_text())
+    comp = cbom["components"][0]
+    comp.update(id="custom_tls", prerequisites=[], client_capability="hybrid_capable")
+    cbom["components"] = [comp]
+    def handshake(**kw):
+        assert kw["channel_id"] == "custom_tls"
+        assert kw["mode"] == "local"
+        group = kw["client_groups"].split(":")[0]
+        return HandshakeResult(channel_id=kw["channel_id"], client_groups=kw["client_groups"], server_groups=kw["server_groups"], success=True, negotiated_group=group)
+    def tx(**kw):
+        assert {h.channel_id for h in kw["channel_handshakes"]} == {"custom_tls"}
+        return TxResult(total=0, committed=0, rejected_bad_signature=0, failed_connection=0, ledger_balanced=True, avg_latency_ms=0)
+    monkeypatch.setattr(o, "run_handshake", handshake)
+    monkeypatch.setattr(o, "run_transactions", tx)
+    response = client.post("/api/pipeline/run", json={"cbom": cbom, "topology": topo, "use_ai_fallback": True})
+    assert response.status_code == 200
+    result = response.json()
+    assert result["inventory_source"] == "custom"
+    assert {r["channel_id"] for r in result["risks"]} == {"custom_tls"}
+    assert {p["channel_id"] for p in result["council"]["final_policies"]} == {"custom_tls"}
+    assert {h["channel_id"] for h in result["handshakes"]["optimized"]} == {"custom_tls"}

@@ -15,7 +15,7 @@ from backend.engine.graph import build_graph
 from backend.engine.optimizer import naive_plan, optimize
 from backend.engine.risk import score_channels
 from backend.engine.rules import validate_plan, validate_policies
-from backend.sandbox.runner import CHANNEL_TARGETS, run_handshake
+from backend.sandbox.runner import run_handshake
 from backend.sandbox.txgen import generate_transactions, run_transactions
 from backend.schemas import (
     Channel,
@@ -62,16 +62,17 @@ def _run_channel_handshakes(
     channels: list[Channel],
     modes_by_channel: dict[str, str],
     sandbox_mode: Optional[str] = None,
+    virtual_inventory: bool = False,
 ) -> list[HandshakeResult]:
     results: list[HandshakeResult] = []
     for ch in channels:
         mode = modes_by_channel.get(ch.id, "classical")
         client_g, server_g, cert_mode = _client_groups_for_channel(ch, mode)
-        target_svc, _ = CHANNEL_TARGETS.get(ch.id, (ch.target, ch.client_capability))
+        target_svc, _ = (ch.target, ch.client_capability)
         res = run_handshake(
             channel_id=ch.id,
             client_groups=client_g,
-            server_target=f"{target_svc}:8443",
+            server_target="svc_switch:8443" if virtual_inventory else f"{target_svc}:8443",
             server_groups=server_g,
             cert_mode=cert_mode,
             mode=sandbox_mode,
@@ -87,7 +88,7 @@ def _build_scenario_result(
     tx_result: Optional[TxResult],
 ) -> ScenarioResult:
     risk_map = {r.channel_id: r.risk_score for r in risks}
-    total_risk = sum(risk_map.values()) or 1.0
+    total_risk = sum(risk_map.values())
 
     succeeded = sum(1 for h in handshakes if h.success)
     success_rate = round(succeeded / len(handshakes), 4) if handshakes else 0.0
@@ -97,7 +98,7 @@ def _build_scenario_result(
         for h in handshakes
         if h.success and h.negotiated_group and "MLKEM" in h.negotiated_group.upper()
     )
-    quantum_safe_fraction = round(hybrid_risk / total_risk, 4)
+    quantum_safe_fraction = round(hybrid_risk / total_risk, 4) if total_risk else 0.0
     residual_risk = round(total_risk - hybrid_risk, 2)
     downtime_events = sum(1 for h in handshakes if not h.success)
 
@@ -129,14 +130,20 @@ def run_pipeline(
     use_ai_fallback: bool = False,
     sandbox_mode: Optional[str] = None,
     save_cache: bool = True,
+    inventory=None,
+    strategy: str = 'balanced',
 ) -> dict[str, Any]:
     """Execute the full Q-MIGRATE pipeline across classical, naive, and optimized scenarios."""
     # 1. Load CBOM, build graph, score risk
-    services, channels = load_cbom()
+    services, channels = inventory if inventory is not None else load_cbom()
+    if inventory is not None:
+        sandbox_mode = 'local'
+        save_cache = False
     graph = build_graph(services, channels)
     risks = score_channels(channels, services, graph, z_years=z_years)
 
     graph_summary = {
+        "custom_inventory": inventory is not None,
         "services": len(services),
         "channels": [
             {
@@ -156,7 +163,7 @@ def run_pipeline(
     # 2. Scenario A: Classical baseline
     classical_modes = {c.id: "classical" for c in channels}
     hs_classical = _run_channel_handshakes(
-        channels, classical_modes, sandbox_mode=sandbox_mode
+        channels, classical_modes, sandbox_mode=sandbox_mode, virtual_inventory=inventory is not None
     )
     tx_classical = run_transactions(
         count=tx_count, tamper_rate=tamper_rate, seed=42, channel_handshakes=hs_classical
@@ -169,7 +176,7 @@ def run_pipeline(
     naive = naive_plan(channels)
     naive_modes = {c.id: "hybrid_only" for c in channels}
     hs_naive = _run_channel_handshakes(
-        channels, naive_modes, sandbox_mode=sandbox_mode
+        channels, naive_modes, sandbox_mode=sandbox_mode, virtual_inventory=inventory is not None
     )
     tx_naive = run_transactions(
         count=tx_count, tamper_rate=tamper_rate, seed=42, channel_handshakes=hs_naive
@@ -186,42 +193,76 @@ def run_pipeline(
         use_fallback=use_ai_fallback,
     )
 
+    # 5. Preflight recommended hybrid policies on isolated sandbox endpoints.
+    recommended = {p.channel_id: p.mode for p in council_res.final_policies}
+    preflight_modes = {c.id: recommended.get(c.id, "classical") if c.client_capability != "legacy_only" else "exception" for c in channels}
+    preflight = _run_channel_handshakes(channels, preflight_modes, sandbox_mode=sandbox_mode, virtual_inventory=inventory is not None)
+    classical_latency = {h.channel_id: h.latency_ms for h in hs_classical}
+    blocked = {h.channel_id for h in preflight if not h.success or "MLKEM" not in (h.negotiated_group or "").upper()}
+    latency_overhead = {h.channel_id: max(0.0, h.latency_ms - classical_latency[h.channel_id]) for h in preflight if h.success and h.latency_ms is not None and classical_latency.get(h.channel_id) is not None}
     # 5. Run CP-SAT optimizer and validate plan + council policies
     opt_plan = optimize(
-        channels, risks, budget_per_phase=budget_per_phase, phases=phases
+        channels, risks, budget_per_phase=budget_per_phase, phases=phases, strategy=strategy, latency_overhead=latency_overhead, blocked_channels=blocked
     )
-    policy_violations = validate_policies(council_res.final_policies, channels, risks)
     plan_violations = validate_plan(opt_plan, channels)
-    diff = graph_diff(services, channels, council_res.final_policies, risks=risks)
-
-    # 6. Scenario C: Optimized phase-by-phase rollout
-    policy_by_id = {p.channel_id: p for p in council_res.final_policies}
-    active_modes: dict[str, str] = {c.id: "classical" for c in channels}
-    phase_handshakes: list[dict[str, Any]] = []
+    if plan_violations:
+        raise ValueError("Invalid optimizer plan")
+    # Council is advisory; the executable schedule owns migration eligibility.
+    active_modes = {c.id: "exception" if c.client_capability == "legacy_only" else "classical" for c in channels}
+    phase_handshakes = []
+    committed = set()
+    recovery_plan = None
+    hs_optimized = hs_classical
     for step in opt_plan.steps:
+        candidate = dict(active_modes)
         for cid in step.channel_ids:
-            pol = policy_by_id.get(cid)
-            active_modes[cid] = pol.mode if pol else "hybrid_preferred"
-        step_hs = _run_channel_handshakes(
-            channels, active_modes, sandbox_mode=sandbox_mode
+            candidate[cid] = preflight_modes[cid]
+        trial = _run_channel_handshakes(channels, candidate, sandbox_mode=sandbox_mode, virtual_inventory=inventory is not None)
+        by_id = {h.channel_id: h for h in trial}
+        passed = all(h.success for h in trial) and all(
+            by_id[cid].negotiated_group and "MLKEM" in by_id[cid].negotiated_group.upper()
+            for cid in committed.union(step.channel_ids)
         )
-        phase_handshakes.append(
-            {
-                "phase": step.phase,
-                "migrated_channels": step.channel_ids,
-                "effort": step.effort,
-                "handshakes": [h.model_dump() for h in step_hs],
-                "all_succeeded": all(h.success for h in step_hs),
-            }
-        )
-
-    for uid in opt_plan.unmigrated:
-        pol = policy_by_id.get(uid)
-        active_modes[uid] = pol.mode if pol else "exception"
-
-    hs_optimized = _run_channel_handshakes(
-        channels, active_modes, sandbox_mode=sandbox_mode
-    )
+        if passed:
+            active_modes = candidate
+            committed.update(step.channel_ids)
+            hs_optimized = trial
+        else:
+            # Roll back the entire candidate phase; stop dependent phases.
+            hs_optimized = _run_channel_handshakes(channels, active_modes, sandbox_mode=sandbox_mode, virtual_inventory=inventory is not None)
+        metrics = _build_scenario_result("optimized", hs_optimized, risks, None)
+        phase_handshakes.append({
+            "phase": step.phase,
+            "attempted_channels": step.channel_ids,
+            "migrated_channels": step.channel_ids if passed else [],
+            "committed_channels": sorted(committed),
+            "effort": step.effort,
+            "handshakes": [h.model_dump() for h in trial],
+            "all_succeeded": passed,
+            "rolled_back": not passed,
+            "residual_risk": metrics.residual_risk,
+            "handshake_success_rate": metrics.handshake_success_rate,
+            "quantum_safe_fraction": metrics.quantum_safe_fraction,
+        })
+        if not passed:
+            # Propose a fresh schedule for remaining channels, excluding failed
+            # candidates and their dependents. A new run requires operator review.
+            blocked = blocked.union(step.channel_ids)
+            remaining = [c.model_copy(update={"prerequisites": [d for d in c.prerequisites if d not in committed],
+                                          "client_capability": "legacy_only" if c.id in blocked else c.client_capability})
+                         for c in channels if c.id not in committed]
+            recovery_plan = optimize(remaining, [r for r in risks if r.channel_id not in committed], budget_per_phase=budget_per_phase, phases=phases, strategy=strategy, latency_overhead=latency_overhead, blocked_channels=blocked).model_dump()
+            break
+    effective_policies = [
+        Policy(channel_id=c.id, mode=active_modes[c.id],
+               groups=("X25519MLKEM768" if active_modes[c.id] == "hybrid_only" else "X25519MLKEM768:X25519") if c.id in committed else "X25519",
+               rationale=("Validated scheduled migration" if c.id in committed else
+                          "Legacy compatibility exception; compensating controls pending review" if c.client_capability == "legacy_only" else
+                          "Not committed under current schedule"))
+        for c in channels
+    ]
+    policy_violations = validate_policies(effective_policies, channels, risks)
+    diff = graph_diff(services, channels, effective_policies, risks=risks)
     tx_optimized = run_transactions(
         count=tx_count, tamper_rate=tamper_rate, seed=42, channel_handshakes=hs_optimized
     )
@@ -230,6 +271,9 @@ def run_pipeline(
     )
 
     output: dict[str, Any] = {
+        "strategy": strategy,
+        "preflight": [h.model_dump() for h in preflight],
+        "inventory_source": "custom" if inventory is not None else "demo",
         "executed_at_utc": datetime.now(timezone.utc).isoformat(),
         "z_years": z_years,
         "budget_per_phase": budget_per_phase,
@@ -242,7 +286,7 @@ def run_pipeline(
         "risks": [r.model_dump() for r in risks],
         "naive_plan": naive.model_dump(),
         "plan": opt_plan.model_dump(),
-        "policies": [p.model_dump() for p in council_res.final_policies],
+        "policies": [p.model_dump() for p in effective_policies],
         "rule_violations": [v.model_dump() for v in policy_violations],
         "plan_violations": [v.model_dump() for v in plan_violations],
         "council": council_res.model_dump(),
@@ -253,6 +297,7 @@ def run_pipeline(
             "optimized": [h.model_dump() for h in hs_optimized],
         },
         "phase_rollout": phase_handshakes,
+        "recovery_plan": recovery_plan,
         "latency_stats": {
             "classical": _latency_summary(hs_classical),
             "naive_hybrid": _latency_summary(hs_naive),

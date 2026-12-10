@@ -25,6 +25,7 @@ def generate_transactions(
     tamper_rate: float = 0.05,
     seed: int = 42,
     key_path: Optional[Path | str] = None,
+    channel_ids: tuple[str, ...] = BANKING_CHANNELS,
 ) -> list[dict]:
     """Generate `count` ML-DSA-65 signed transfers with a seeded tampered subset."""
     if count <= 0:
@@ -44,7 +45,7 @@ def generate_transactions(
         amount = rng.randint(10, 250)
         timestamp = (base_ts + timedelta(seconds=idx)).isoformat()
         nonce = f"{seed}-{idx:04d}-{rng.randint(100000, 999999)}"
-        channel_id = BANKING_CHANNELS[idx % len(BANKING_CHANNELS)]
+        channel_id = channel_ids[idx % len(channel_ids)]
 
         payload = canonicalize_payload(
             payer=payer,
@@ -86,7 +87,7 @@ def run_transactions(
 ) -> TxResult:
     """Execute synthetic transfers through TLS channel states and ML-DSA verification."""
     _, pub = ensure_signing_keys()
-    txs = generate_transactions(count=count, tamper_rate=tamper_rate, seed=seed)
+
 
     hs_map: dict[str, HandshakeResult] = {}
     if isinstance(channel_handshakes, dict):
@@ -94,6 +95,7 @@ def run_transactions(
     elif isinstance(channel_handshakes, list):
         hs_map = {h.channel_id: h for h in channel_handshakes}
 
+    txs = generate_transactions(count=count, tamper_rate=tamper_rate, seed=seed, channel_ids=tuple(hs_map) or BANKING_CHANNELS)
     ledger = Ledger(db_path=db_path, account_count=20, initial_balance=10_000)
     committed = 0
     rejected_bad_signature = 0

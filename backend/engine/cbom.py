@@ -33,8 +33,14 @@ def load_cbom(
     topo_raw = json.loads(topo_file.read_text(encoding="utf-8"))
     cbom_raw = json.loads(cbom_file.read_text(encoding="utf-8"))
 
+    return parse_cbom(cbom_raw, topo_raw)
+
+
+def parse_cbom(cbom_raw: dict, topo_raw: dict) -> tuple[list[Service], list[Channel]]:
     services = [Service.model_validate(s) for s in topo_raw.get("services", [])]
     service_ids = {s.id for s in services}
+    if len(service_ids) != len(services):
+        raise ValueError("Duplicate service ID")
     if not service_ids:
         raise ValueError("Topology must define at least one service")
 
@@ -92,4 +98,6 @@ def load_cbom(
                     f"Channel {ch.id} has unknown prerequisite channel: {dep!r}"
                 )
 
+    if not channels:
+        raise ValueError("CBOM must contain channels")
     return services, channels
